@@ -115,10 +115,13 @@ export type Project = {
   dueDate: string | null;
   colorKey: string;
   createdAt: string;
+  clientId: string | null;
   memberIds: string[];
   memberRoles?: Record<string, ProjectMemberRole>;
   taskTotal: number;
   taskDone: number;
+  taskOverdue: number;
+  taskBlocked: number;
   progress: number;
 };
 
@@ -254,6 +257,7 @@ export type Meeting = {
   status: "scheduled" | "live" | "ended" | "cancelled";
   createdAt: string;
   participantIds: string[];
+  myRsvp?: string;
 };
 
 export type ActivityItem = {
@@ -443,6 +447,8 @@ export type DashboardPayload = {
     meetingsToday: number;
     pendingReview: number;
   };
+  movement: { thisWeek: number; lastWeek: number };
+  blockedWork: { id: string; title: string; reason: string; since: string; assigneeId: string | null }[];
   projectProgress: { id: string; name: string; progress: number; colorKey: string; status?: string; dueDate?: string | null }[];
   todayTasks: Task[];
   overdueTasks: Task[];
@@ -466,7 +472,7 @@ export type DashboardPayload = {
 };
 
 export type SearchHit = {
-  kind: "task" | "project" | "person" | "message" | "file" | "meeting" | "lead";
+  kind: "task" | "project" | "person" | "message" | "file" | "meeting" | "lead" | "client";
   id: string;
   title: string;
   subtitle: string;
@@ -552,6 +558,151 @@ export const FINANCE_CATEGORY_LABEL: Record<string, string> = {
   marketing: "Marketing",
   tax: "Tax",
   other: "Other",
+};
+
+export const CLIENT_STATUSES = ["onboarding", "active", "paused", "complete"] as const;
+export type ClientStatus = (typeof CLIENT_STATUSES)[number];
+
+export const CLIENT_WORK_STATUSES = ["todo", "doing", "review", "done"] as const;
+export type ClientWorkStatus = (typeof CLIENT_WORK_STATUSES)[number];
+
+export const LETTER_KINDS = ["welcome", "thanks", "invoice", "follow_up"] as const;
+export type LetterKind = (typeof LETTER_KINDS)[number];
+
+export type Client = {
+  id: string;
+  orgId: string;
+  leadId: string | null;
+  name: string;
+  company: string;
+  email: string | null;
+  phone: string | null;
+  status: ClientStatus;
+  requirements: string;
+  ownerId: string | null;
+  notes: string;
+  startedAt: string;
+  progress: number;
+  workTotal: number;
+  workDone: number;
+  lettersIssued: LetterKind[];
+};
+
+export type ClientWork = {
+  id: string;
+  clientId: string;
+  title: string;
+  requirement: string;
+  ownerId: string | null;
+  percent: number;
+  status: ClientWorkStatus;
+  note: string;
+  position: number;
+  updatedAt: string;
+};
+
+export type ClientLetter = {
+  id: string;
+  clientId: string;
+  kind: LetterKind;
+  subject: string;
+  body: string;
+  amountInr: number | null;
+  status: string;
+  issuedBy: string | null;
+  issuedAt: string;
+};
+
+export type SalesUpdate = {
+  id: string;
+  leadId: string | null;
+  clientId: string | null;
+  actorId: string | null;
+  title: string;
+  body: string;
+  nextStep: string;
+  metAt: string;
+  company: string;
+};
+
+export const CLIENT_STATUS_LABEL: Record<ClientStatus, string> = {
+  onboarding: "Onboarding",
+  active: "Active",
+  paused: "Paused",
+  complete: "Complete",
+};
+
+export const CLIENT_WORK_LABEL: Record<ClientWorkStatus, string> = {
+  todo: "To do",
+  doing: "In progress",
+  review: "In review",
+  done: "Done",
+};
+
+export const LETTER_KIND_LABEL: Record<LetterKind, string> = {
+  welcome: "Welcome note",
+  thanks: "Thank-you note",
+  invoice: "Invoice",
+  follow_up: "Follow-up",
+};
+
+export const AUTO_TRIGGERS = [
+  "lead.stage",
+  "client.progress",
+  "followup.overdue",
+  "employee.enrolled",
+  "sales.logged",
+  "file.uploaded",
+] as const;
+export type AutoTrigger = (typeof AUTO_TRIGGERS)[number];
+
+export type AutoCondition = {
+  stage?: string;
+  allDone?: boolean;
+  percentAtLeast?: number;
+};
+
+export type AutoAction =
+  | { type: "notify_owner"; title?: string; body?: string; skipActor?: boolean }
+  | { type: "notify_leadership"; title?: string; body?: string }
+  | { type: "create_task"; title?: string }
+  | { type: "set_client_status"; status: "onboarding" | "active" | "paused" | "complete" }
+  | { type: "issue_followup"; subject?: string; body?: string }
+  | { type: "issue_welcome_pack" }
+  | { type: "draft_followup" };
+
+export type Automation = {
+  id: string;
+  name: string;
+  description: string;
+  trigger: AutoTrigger;
+  condition: AutoCondition;
+  actions: AutoAction[];
+  enabled: boolean;
+  builtin: boolean;
+  updatedAt: string;
+  runCount: number;
+  lastRun: { summary: string; status: string; subject: string; createdAt: string } | null;
+};
+
+export type AutomationRun = {
+  id: string;
+  automationId: string;
+  name: string;
+  status: string;
+  summary: string;
+  subject: string;
+  href: string;
+  createdAt: string;
+};
+
+export const AUTO_TRIGGER_LABEL: Record<AutoTrigger, string> = {
+  "lead.stage": "A lead changes stage",
+  "client.progress": "Client work moves",
+  "followup.overdue": "A follow-up is overdue",
+  "employee.enrolled": "Someone is enrolled",
+  "sales.logged": "A sales note is logged",
+  "file.uploaded": "A file is added to a client",
 };
 
 export const ONBOARDING_STATUS_LABEL: Record<OnboardingStatus, string> = {

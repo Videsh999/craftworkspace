@@ -1,13 +1,15 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { EmptyState, PageHeader, PriorityBadge, StatCard, StatusBadge, Surface, TaskRow } from "@/components/marks";
 import { Button } from "@/components/ui/button";
 import { PersonAvatar, ProgressRail, Skeleton } from "@/components/ui/display";
 import { useWorkspace } from "@/components/workspace";
-import { openDirectMessage, getEmployee, getProfileOnboarding, startOnboarding } from "@/lib/server/fns";
+import { openDirectMessage, getEmployee, getProfileOnboarding, listClientWorkFor, startOnboarding } from "@/lib/server/fns";
 import { EMPLOYMENT_LABEL, ONBOARDING_STATUS_LABEL, ROLE_LABEL } from "@/lib/types";
+import { rememberView } from "@/lib/recent";
 import { formatHours, formatShortDate, relativeTime } from "@/lib/utils";
+import { AssignWorkDialog } from "@/components/assign-work";
 import { EnrollEmployeeDialog } from "@/components/enroll-employee";
 import { MeetButton } from "@/components/meet-dialog";
 import { canEnroll, canModifyPerson, canStartMeeting, hasPerm, isExecOffice } from "@/lib/permissions";
@@ -30,6 +32,10 @@ function EmployeeProfilePage() {
     queryKey: ["profile-onboarding", employeeId],
     queryFn: () => getProfileOnboarding({ data: employeeId }),
   });
+  const clientWork = useQuery({
+    queryKey: ["client-work", employeeId],
+    queryFn: () => listClientWorkFor({ data: employeeId }),
+  });
   const qc = useQueryClient();
   const navigate = useNavigate();
   const dm = useMutation({
@@ -46,6 +52,12 @@ function EmployeeProfilePage() {
     },
     onError: (e: Error) => toast.error(e.message),
   });
+
+  useEffect(() => {
+    const profile = q.data?.profile;
+    if (!profile) return;
+    rememberView({ kind: "person", id: profile.id, title: profile.displayName, href: `/employees/${profile.id}` });
+  }, [q.data?.profile?.id, q.data?.profile?.displayName]);
 
   if (q.isPending) return <Skeleton className="h-96" />;
   if (!q.data) return <EmptyState title="Employee not found" description="They may have been removed from this organization." />;
@@ -64,6 +76,11 @@ function EmployeeProfilePage() {
         description={`${ROLE_LABEL[profile.role]} · ${profile.title}`}
         actions={
           <div className="flex gap-2">
+            {hasPerm(me.role, "task.assign") && profile.status === "active" ? (
+              <AssignWorkDialog defaultAssigneeId={profile.id}>
+                <Button size="sm">Assign work</Button>
+              </AssignWorkDialog>
+            ) : null}
             {profile.id !== me.id ? (
               <Button variant="secondary" size="sm" onClick={() => dm.mutate()} disabled={dm.isPending}>
                 Message
@@ -241,6 +258,30 @@ function EmployeeProfilePage() {
                 <StatCard label="Done" value={summary.completed} tone="ok" />
                 <StatCard label="Overdue" value={summary.overdue} tone={summary.overdue ? "danger" : "default"} />
               </div>
+              {(clientWork.data ?? []).length > 0 ? (
+                <Surface className="p-5">
+                  <h2 className="font-display text-sm font-semibold">Client work</h2>
+                  <ul className="mt-3 space-y-3">
+                    {(clientWork.data ?? []).map((w) => (
+                      <li key={w.id}>
+                        <div className="mb-1 flex items-baseline justify-between gap-3 text-sm">
+                          <span>
+                            {w.title}
+                            <span className="text-muted-foreground"> · {w.company || w.clientName}</span>
+                          </span>
+                          <span className="tabular-nums text-xs text-muted-foreground">{w.percent}%</span>
+                        </div>
+                        <ProgressRail value={w.percent} />
+                        {hasPerm(me.role, "lead.view") ? (
+                          <Link to="/clients/$clientId" params={{ clientId: w.clientId }} className="mt-1 inline-block text-xs text-muted-foreground hover:text-foreground">
+                            Open client
+                          </Link>
+                        ) : null}
+                      </li>
+                    ))}
+                  </ul>
+                </Surface>
+              ) : null}
               <Surface className="p-5">
                 <h2 className="font-display text-sm font-semibold">Time log</h2>
                 <ul className="mt-3 divide-y divide-border">

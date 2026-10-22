@@ -135,6 +135,7 @@ export type AppHref =
   | { kind: "task"; id: string }
   | { kind: "project"; id: string }
   | { kind: "employee"; id: string }
+  | { kind: "meeting"; id: string }
   | { kind: "chat"; channel?: string }
   | { kind: "other"; href: string };
 
@@ -145,6 +146,7 @@ export function parseAppHref(href: string): AppHref {
   if (parts[0] === "tasks" && parts[1]) return { kind: "task", id: parts[1] };
   if (parts[0] === "projects" && parts[1]) return { kind: "project", id: parts[1] };
   if (parts[0] === "employees" && parts[1]) return { kind: "employee", id: parts[1] };
+  if (parts[0] === "meetings" && parts[1]) return { kind: "meeting", id: parts[1] };
   if (parts[0] === "chat") {
     const channel = new URLSearchParams(query ?? "").get("channel") ?? undefined;
     return { kind: "chat", channel };

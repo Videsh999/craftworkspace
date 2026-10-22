@@ -61,7 +61,7 @@ function Login() {
         <div className="mb-8 flex items-center gap-3">
           <LogoMark />
           <div>
-            <p className="font-display text-xl font-semibold tracking-tight">TRONX</p>
+            <p className="font-display text-xl font-semibold tracking-tight">Lance</p>
             <p className="text-xs tracking-[0.18em] text-muted-foreground uppercase">Workspace</p>
           </div>
         </div>
@@ -72,7 +72,7 @@ function Login() {
           <p className="mt-1 text-sm text-muted-foreground">
             {mode === "reset"
               ? "Enter the enrolled email. Reset mail only sends when a mail provider is configured on the auth server."
-              : "Sign in as Vides with videshthota889@gmail.com (Founder & CEO), or create an account with tronx.agency@gmail.com to claim the Founder seat. Everyone else must be enrolled first, then they sign in with that same email — or open their invitation link."}
+              : "Use the email you were enrolled with. The founder seat and the CEO seat are different mailboxes."}
           </p>
 
           {authEnabled && mode !== "reset" ? (

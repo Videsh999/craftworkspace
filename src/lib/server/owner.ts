@@ -1,4 +1,4 @@
-/** Canonical Founder & CEO identity for TRONX. */
+/** Canonical Founder & CEO identity. */
 export const OWNER = {
   name: "Vides",
   email: "videshthota889@gmail.com",
@@ -11,11 +11,11 @@ export const OWNER = {
 
 /** Canonical Founder seat — agency inbox with full founder access. */
 export const FOUNDER = {
-  name: "TRONX Agency",
+  name: "Lance",
   email: "tronx.agency@gmail.com",
   phone: "6305003695",
   title: "Founder",
-  username: "tronx.agency",
+  username: "founder",
   location: "Bengaluru",
   code: "TX-1000",
 } as const;

@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Play, Square } from "lucide-react";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { PriorityBadge, StatusBadge, Surface } from "@/components/marks";
 import { MeetButton } from "@/components/meet-dialog";
@@ -15,6 +15,7 @@ import {
   addTimeEntry,
   createTask,
   getTask,
+  listProjects,
   startTimer,
   stopTimer,
   toggleChecklist,
@@ -22,6 +23,7 @@ import {
 } from "@/lib/server/fns";
 import { allowedTaskStatuses, canManageWork, hasPerm } from "@/lib/permissions";
 import { PRIORITIES, type Task, type TaskStatus } from "@/lib/types";
+import { rememberView } from "@/lib/recent";
 import { formatHours, formatShortDate, relativeTime } from "@/lib/utils";
 
 export const Route = createFileRoute("/_app/tasks/$taskId")({ component: TaskPage });
@@ -31,6 +33,7 @@ function TaskPage() {
   const { members, me, runningTimer } = useWorkspace();
   const qc = useQueryClient();
   const q = useQuery({ queryKey: ["task", taskId], queryFn: () => getTask({ data: taskId }) });
+  const projects = useQuery({ queryKey: ["projects"], queryFn: () => listProjects() });
   const [comment, setComment] = useState("");
   const [subTitle, setSubTitle] = useState("");
   const [checkTitle, setCheckTitle] = useState("");
@@ -94,12 +97,21 @@ function TaskPage() {
     },
   });
 
+  useEffect(() => {
+    const current = q.data?.task;
+    if (!current) return;
+    rememberView({ kind: "task", id: current.id, title: current.title, href: `/tasks/${current.id}` });
+  }, [q.data?.task?.id, q.data?.task?.title]);
+
   if (q.isPending) return <Skeleton className="h-96" />;
   if (!q.data) return <p className="text-sm text-muted-foreground">Task not found.</p>;
 
   const { task, subtasks, checklist, comments, files, dependencies, activity } = q.data;
+  const project = projects.data?.find((item) => item.id === task.projectId);
   const assignee = members.find((m) => m.id === task.assigneeId);
   const creator = members.find((m) => m.id === task.creatorId);
+  const latestNote = comments.at(-1);
+
   const statuses = allowedTaskStatuses(me.role, task.status);
 
   function patch<K extends keyof typeof task>(key: K, value: (typeof task)[K]) {
@@ -110,9 +122,17 @@ function TaskPage() {
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
       <div className="space-y-6">
         <div>
-          <Link to="/tasks" className="text-xs text-muted-foreground hover:text-foreground">
-            Tasks
-          </Link>
+          <p className="text-xs text-muted-foreground">
+            <Link to="/tasks" search={{ focus: "" }} className="hover:text-foreground">Tasks</Link>
+            {project ? (
+              <>
+                <span> / </span>
+                <Link to="/projects/$projectId" params={{ projectId: project.id }} className="hover:text-foreground">
+                  {project.name}
+                </Link>
+              </>
+            ) : null}
+          </p>
           <input
             defaultValue={task.title}
             key={task.title}
@@ -134,13 +154,43 @@ function TaskPage() {
               title={task.title}
             />
           </div>
+          {task.status === "in_review" ? (
+            <p className="mt-3 text-sm text-muted-foreground">
+              {canManageWork(me.role)
+                ? "This is waiting for your decision. The latest note is below."
+                : "Sent for review. You will hear back here."}
+              {latestNote ? ` Latest note: ${latestNote.body}` : ""}
+            </p>
+          ) : null}
           <WorkflowBar
             task={task}
             canReview={canManageWork(me.role)}
             isOwner={task.assigneeId === me.id || task.creatorId === me.id}
-            onStatus={(status) => save.mutate({ id: task.id, status })}
             pending={save.isPending}
+            onMove={(status, note) =>
+              save.mutate({
+                id: task.id,
+                status,
+                note: note?.trim() || undefined,
+                blockedReason: status === "blocked" ? note?.trim() : undefined,
+              })
+            }
           />
+          <form
+            className="mt-4 space-y-2"
+            onSubmit={(e) => {
+              e.preventDefault();
+              const note = String(new FormData(e.currentTarget).get("note") ?? "").trim();
+              if (!note) return;
+              save.mutate({ id: task.id, note });
+              e.currentTarget.reset();
+            }}
+          >
+            <Textarea name="note" placeholder="Log an update — what changed" className="min-h-16" />
+            <Button type="submit" size="sm" variant="secondary" disabled={save.isPending}>
+              Log update
+            </Button>
+          </form>
         </div>
 
         <Surface className="p-4">
@@ -368,23 +418,34 @@ function WorkflowBar({
   task,
   canReview,
   isOwner,
-  onStatus,
+  onMove,
   pending,
 }: {
   task: Task;
   canReview: boolean;
   isOwner: boolean;
-  onStatus: (status: TaskStatus) => void;
+  onMove: (status: TaskStatus, note?: string) => void;
   pending: boolean;
 }) {
-  const actions: { label: string; status: TaskStatus; variant?: "default" | "secondary" }[] = [];
+  const [ask, setAsk] = useState<TaskStatus | null>(null);
+  const [note, setNote] = useState("");
+  const actions: { label: string; status: TaskStatus; variant?: "default" | "secondary"; needsNote?: boolean }[] = [];
   if (isOwner || canReview) {
-    if (task.status === "todo" || task.status === "backlog" || task.status === "changes_requested") {
-      actions.push({ label: "Start work", status: "in_progress" });
+    if (task.status === "todo" || task.status === "backlog") {
+      actions.push({ label: "Start", status: "in_progress" });
     }
     if (task.status === "in_progress") {
-      actions.push({ label: "Submit for review", status: "in_review" });
-      actions.push({ label: "Mark blocked", status: "blocked", variant: "secondary" });
+      actions.push({ label: "Send for review", status: "in_review" });
+      actions.push({ label: "Done", status: "completed", variant: "secondary" });
+      actions.push({ label: "I'm blocked", status: "blocked", variant: "secondary", needsNote: true });
+    }
+    if (task.status === "changes_requested") {
+      actions.push({ label: "Start again", status: "in_progress" });
+      if (isOwner) actions.push({ label: "Done", status: "completed", variant: "secondary" });
+    }
+    if (task.status === "in_review" && isOwner && !canReview) {
+      actions.push({ label: "Done", status: "completed" });
+      actions.push({ label: "Keep working", status: "in_progress", variant: "secondary" });
     }
     if (task.status === "blocked") {
       actions.push({ label: "Resume", status: "in_progress" });
@@ -392,16 +453,53 @@ function WorkflowBar({
   }
   if (canReview && task.status === "in_review") {
     actions.push({ label: "Approve", status: "completed" });
-    actions.push({ label: "Request changes", status: "changes_requested", variant: "secondary" });
+    actions.push({ label: "Ask for changes", status: "changes_requested", variant: "secondary", needsNote: true });
   }
   if (actions.length === 0) return null;
   return (
-    <div className="mt-4 flex flex-wrap gap-2">
-      {actions.map((a) => (
-        <Button key={a.status} size="sm" variant={a.variant ?? "default"} disabled={pending} onClick={() => onStatus(a.status)}>
-          {a.label}
-        </Button>
-      ))}
+    <div className="mt-4 space-y-3">
+      <div className="flex flex-wrap gap-2">
+        {actions.map((action) => (
+          <Button
+            key={action.label}
+            size="sm"
+            variant={action.variant ?? "default"}
+            disabled={pending}
+            onClick={() => {
+              if (action.needsNote) {
+                setAsk(action.status);
+                setNote("");
+                return;
+              }
+              setAsk(null);
+              onMove(action.status);
+            }}
+          >
+            {action.label}
+          </Button>
+        ))}
+      </div>
+      {ask ? (
+        <div className="space-y-2">
+          <Textarea
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+            placeholder={ask === "blocked" ? "What is in the way?" : "What needs to change?"}
+            className="min-h-16"
+          />
+          <Button
+            size="sm"
+            disabled={pending || !note.trim()}
+            onClick={() => {
+              onMove(ask, note.trim());
+              setAsk(null);
+              setNote("");
+            }}
+          >
+            {ask === "blocked" ? "Mark blocked" : "Send the request"}
+          </Button>
+        </div>
+      ) : null}
     </div>
   );
 }

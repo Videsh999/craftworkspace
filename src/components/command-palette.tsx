@@ -17,10 +17,16 @@ import {
   Users,
   Video,
   IndianRupee,
+  Handshake,
+  NotebookPen,
+  Files,
+  Briefcase,
+  Settings,
+  Workflow,
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { searchAll } from "@/lib/server/fns";
-import { canEnroll, canStartMeeting, hasPerm, isExecOffice } from "@/lib/permissions";
+import { canAutomate, canEnroll, canStartMeeting, hasPerm, isExecOffice } from "@/lib/permissions";
 import { cn } from "@/lib/utils";
 import { useWorkspace } from "./workspace";
 
@@ -28,23 +34,43 @@ export function CommandPalette({
   open,
   onOpenChange,
   onCreateTask,
-  onEnroll,
+  onAssign,
   onStartMeeting,
 }: {
   open: boolean;
   onOpenChange: (v: boolean) => void;
   onCreateTask: () => void;
-  onEnroll?: () => void;
+  onAssign?: () => void;
   onStartMeeting?: () => void;
 }) {
   const navigate = useNavigate();
   const { me } = useWorkspace();
   const [q, setQ] = useState("");
+  const [recent, setRecent] = useState<string[]>([]);
   const results = useQuery({
     queryKey: ["search", q],
     queryFn: () => searchAll({ data: q }),
     enabled: open && q.trim().length > 0,
   });
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem("lance-recent-search");
+      if (raw) setRecent(JSON.parse(raw) as string[]);
+    } catch {
+      /* ignore */
+    }
+  }, [open]);
+
+  function remember(term: string) {
+    const next = [term, ...recent.filter((r) => r !== term)].slice(0, 5);
+    setRecent(next);
+    try {
+      localStorage.setItem("lance-recent-search", JSON.stringify(next));
+    } catch {
+      /* ignore */
+    }
+  }
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -58,8 +84,18 @@ export function CommandPalette({
   }, [open, onOpenChange]);
 
   function go(href: string) {
+    if (q.trim()) remember(q.trim());
     onOpenChange(false);
+    setQ("");
     void navigate({ to: href });
+  }
+
+  const searching = q.trim().length > 0;
+  const grouped = new Map<string, { id: string; title: string; subtitle: string; href: string; kind: string }[]>();
+  for (const hit of results.data ?? []) {
+    const list = grouped.get(hit.kind) ?? [];
+    list.push(hit);
+    grouped.set(hit.kind, list);
   }
 
   if (!open) return null;
@@ -88,19 +124,31 @@ export function CommandPalette({
           </div>
           <Command.List className="max-h-80 overflow-y-auto p-2">
             <Command.Empty className="px-3 py-8 text-center text-sm text-muted-foreground">
-              Nothing matches.
+              {results.isPending ? "Searching…" : searching ? "Nothing matches that search." : "Type to search people, work, clients, and files."}
             </Command.Empty>
-            <Command.Group heading="Actions" className="mb-2 text-[11px] text-muted-foreground">
-              <Item icon={Plus} label="Create task" onSelect={() => { onOpenChange(false); onCreateTask(); }} />
-              {canEnroll(me.role) ? (
+            {!searching && recent.length > 0 ? (
+              <Command.Group heading="Recent" className="mb-2 text-[11px] text-muted-foreground">
+                {recent.map((term) => (
+                  <Item key={term} icon={Search} label={term} onSelect={() => setQ(term)} />
+                ))}
+              </Command.Group>
+            ) : null}
+            {!searching ? (
+            <Command.Group heading="Go to" className="mb-2 text-[11px] text-muted-foreground">
+              {hasPerm(me.role, "task.assign") ? (
                 <Item
-                  icon={UserPlus}
-                  label="Invite employee"
+                  icon={Plus}
+                  label="Assign work"
                   onSelect={() => {
                     onOpenChange(false);
-                    onEnroll?.();
+                    onAssign?.();
                   }}
                 />
+              ) : (
+                <Item icon={Plus} label="Create task" onSelect={() => { onOpenChange(false); onCreateTask(); }} />
+              )}
+              {canEnroll(me.role) ? (
+                <Item icon={UserPlus} label="Add employee" onSelect={() => go("/employees/new")} />
               ) : null}
               {hasPerm(me.role, "project.create") ? (
                 <Item icon={FolderKanban} label="Create project" onSelect={() => go("/projects")} />
@@ -136,10 +184,21 @@ export function CommandPalette({
                 />
               ) : null}
               <Item icon={LayoutDashboard} label="Dashboard" onSelect={() => go("/")} />
-              <Item icon={Users} label="Employees" onSelect={() => go("/employees")} />
+              {hasPerm(me.role, "lead.view") ? (
+                <Item icon={Handshake} label="Clients" onSelect={() => go("/clients")} />
+              ) : null}
               {hasPerm(me.role, "lead.view") ? (
                 <Item icon={Target} label="Leads" onSelect={() => go("/leads")} />
               ) : null}
+              {hasPerm(me.role, "lead.view") ? (
+                <Item icon={NotebookPen} label="Sales notes" onSelect={() => go("/sales")} />
+              ) : null}
+              {canAutomate(me.role) ? (
+                <Item icon={Workflow} label="Workflows" onSelect={() => go("/workflows")} />
+              ) : null}
+              <Item icon={Users} label="Employees" onSelect={() => go("/employees")} />
+              <Item icon={Briefcase} label="My work" onSelect={() => go("/my-work")} />
+              <Item icon={Files} label="Files" onSelect={() => go("/files")} />
               {hasPerm(me.role, "lead.manage") ? (
                 <Item icon={Plus} label="New lead" onSelect={() => go("/leads")} />
               ) : null}
@@ -155,25 +214,27 @@ export function CommandPalette({
               <Item icon={Video} label="Meetings" onSelect={() => go("/meetings")} />
               <Item icon={CalendarDays} label="Calendar" onSelect={() => go("/calendar")} />
               <Item icon={Bell} label="Inbox" onSelect={() => go("/inbox")} />
-              <Item icon={Sparkles} label="TRONX AI" onSelect={() => go("/ai")} />
+              <Item icon={Sparkles} label="Lance AI" onSelect={() => go("/ai")} />
+              <Item icon={Settings} label="Appearance" onSelect={() => go("/settings")} />
             </Command.Group>
-            {(results.data ?? []).length > 0 ? (
-              <Command.Group heading="Results" className="text-[11px] text-muted-foreground">
-                {(results.data ?? []).map((hit) => (
-                  <Command.Item
-                    key={`${hit.kind}-${hit.id}`}
-                    value={`${hit.title} ${hit.subtitle}`}
-                    onSelect={() => go(hit.href)}
-                    className="cmdk-item flex cursor-pointer items-center gap-3 rounded-lg px-2 py-2 text-sm"
-                  >
-                    <span className="w-14 shrink-0 text-[10px] tracking-wide text-muted-foreground uppercase">
-                      {hit.kind}
-                    </span>
-                    <span className="min-w-0 truncate">{hit.title}</span>
-                  </Command.Item>
-                ))}
-              </Command.Group>
             ) : null}
+            {searching
+              ? [...grouped.entries()].map(([kind, hits]) => (
+                  <Command.Group key={kind} heading={kind} className="text-[11px] text-muted-foreground">
+                    {hits.map((hit) => (
+                      <Command.Item
+                        key={`${hit.kind}-${hit.id}`}
+                        value={`${hit.kind} ${hit.title} ${hit.subtitle}`}
+                        onSelect={() => go(hit.href)}
+                        className="cmdk-item flex cursor-pointer items-center gap-3 rounded-lg px-2 py-2 text-sm"
+                      >
+                        <span className="min-w-0 flex-1 truncate">{hit.title}</span>
+                        <span className="shrink-0 text-xs text-muted-foreground">{hit.subtitle}</span>
+                      </Command.Item>
+                    ))}
+                  </Command.Group>
+                ))
+              : null}
           </Command.List>
         </Command>
       </div>

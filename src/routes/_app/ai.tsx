@@ -5,7 +5,7 @@ import { PageHeader, Surface } from "@/components/marks";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/forms";
 import { useWorkspace } from "@/components/workspace";
-import { askTronxAi } from "@/lib/server/fns";
+import { askLanceAi } from "@/lib/server/fns";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_app/ai")({ component: AiPage });
@@ -24,6 +24,13 @@ const PROMPTS_BY_ROLE: Record<string, string[]> = {
     "Show me all blocked tasks.",
     "Who is overloaded this week?",
     "Summarize today's company activity.",
+  ],
+  executive_assistant: [
+    "What needs the office today?",
+    "What is overdue?",
+    "What is blocked?",
+    "Who is waiting on a review?",
+    "What changed today?",
   ],
   manager: [
     "Show my team's overdue tasks.",
@@ -51,9 +58,13 @@ function AiPage() {
   const [prompt, setPrompt] = useState("");
   const [history, setHistory] = useState<{ q: string; a: string }[]>([]);
   const ask = useMutation({
-    mutationFn: (q: string) => askTronxAi({ data: { prompt: q } }),
+    mutationFn: (q: string) => askLanceAi({ data: { prompt: q } }),
     onSuccess: (res, q) => {
-      const a = res.ok ? res.text : res.error;
+      const a = res.ok
+        ? res.text
+        : res.error.includes("not available")
+          ? "Lance AI isn’t configured. Connect the AI service to ask about this workspace. Nothing here is invented."
+          : res.error;
       setHistory((h) => [...h, { q, a }]);
       setPrompt("");
     },
@@ -64,7 +75,7 @@ function AiPage() {
     <div className="space-y-6">
       <PageHeader
         eyebrow="Assistant"
-        title="TRONX AI"
+        title="Lance AI"
         description="Ask about projects, load, blockers and deadlines. Answers stay inside this workspace."
       />
       <div className="flex flex-wrap gap-2">
@@ -108,7 +119,7 @@ function AiPage() {
           <Textarea
             value={prompt}
             onChange={(e) => setPrompt(e.target.value)}
-            placeholder="Ask TRONX AI…"
+            placeholder="Ask Lance AI…"
             className={cn("min-h-24")}
           />
           <div className="flex justify-end">

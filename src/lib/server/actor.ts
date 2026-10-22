@@ -86,6 +86,28 @@ async function ensureActorInner(userId: string): Promise<Actor> {
 
   const existing = await sql`select * from profiles where user_id = ${userId} limit 1`;
   const orgs = await sql`select * from organizations limit 1`;
+  await sql`update organizations set name = ${"Lance"}, slug = ${"lance"} where name = ${"TRONX"} or slug = ${"tronx"}`;
+  if (orgs[0] && (String(orgs[0].name) === "TRONX" || String(orgs[0].slug) === "tronx")) {
+    orgs[0].name = "Lance";
+    orgs[0].slug = "lance";
+  }
+  await sql`update profiles set bio = replace(bio, ${"TRONX"}, ${"Lance"}) where bio like ${"%TRONX%"}`;
+  try {
+    await sql`update profiles set
+      email = replace(email, ${"@tronx.dev"}, ${"@lance.dev"}),
+      work_email = replace(coalesce(work_email, ''), ${"@tronx.dev"}, ${"@lance.dev"})
+      where coalesce(email, '') ilike ${"%@tronx.dev"} or coalesce(work_email, '') ilike ${"%@tronx.dev"}`;
+    await sql`update profiles set display_name = ${"Lance"}, username = ${"founder"}
+      where display_name ilike ${"%tronx%"} or username ilike ${"%tronx%"}`;
+    await sql`update profiles set bio = ${"Founder seat for Lance. Pipeline, people and the company."}
+      where id = ${"seed_founder"} or lower(coalesce(email, '')) = ${"tronx.agency@gmail.com"}`;
+    await sql`update activity_logs set summary = replace(summary, ${"TRONX"}, ${"Lance"}) where summary like ${"%TRONX%"}`;
+    await sql`update audit_logs set summary = replace(summary, ${"TRONX"}, ${"Lance"}) where summary like ${"%TRONX%"}`;
+    await sql`update notifications set title = replace(title, ${"TRONX"}, ${"Lance"}), body = replace(replace(body, ${"TRONX"}, ${"Lance"}), ${"@tronx.dev"}, ${"@lance.dev"})
+      where title like ${"%TRONX%"} or body like ${"%TRONX%"} or body like ${"%tronx.dev%"}`;
+  } catch {
+    /* older records */
+  }
 
   if (orgs[0]) {
     const orgId = String(orgs[0].id);
@@ -165,7 +187,7 @@ async function ensureActorInner(userId: string): Promise<Actor> {
   if (!orgs[0]) {
     const orgId = "org_tronx";
     const profileId = userId;
-    await sql`insert into organizations (id, name, slug) values (${orgId}, ${"TRONX"}, ${"tronx"})`;
+    await sql`insert into organizations (id, name, slug) values (${orgId}, ${"Lance"}, ${"lance"})`;
     await sql`insert into profiles (
       id, org_id, user_id, email, work_email, display_name, title, role, avatar_key,
       employee_code, phone, employment_type, location, joining_date, last_seen_at, username, status

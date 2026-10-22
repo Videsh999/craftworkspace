@@ -3,9 +3,9 @@ import { createContext, useContext, useEffect, useMemo, useState, type ReactNode
 import type { Accent, Appearance, Density, ThemeMode } from "@/lib/types";
 
 const STORAGE = {
-  theme: "tronx-theme",
-  accent: "tronx-accent",
-  density: "tronx-density",
+  theme: "lance-theme",
+  accent: "lance-accent",
+  density: "lance-density",
 };
 
 function readStored(): Appearance {
@@ -49,7 +49,7 @@ export function applyAppearance(next: Appearance) {
   }
 }
 
-export const THEME_BOOT_SCRIPT = `(function(){try{var t=localStorage.getItem("tronx-theme")||"dark";var a=localStorage.getItem("tronx-accent")||"teal";var d=localStorage.getItem("tronx-density")||"comfortable";var mode=t==="system"?(window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):(t==="light"?"light":"dark");document.documentElement.classList.toggle("dark",mode==="dark");document.documentElement.dataset.theme=mode;document.documentElement.dataset.accent=a;document.documentElement.dataset.density=d;}catch(e){document.documentElement.classList.add("dark");}})();`;
+export const THEME_BOOT_SCRIPT = `(function(){try{var t=localStorage.getItem("lance-theme")||"dark";var a=localStorage.getItem("lance-accent")||"teal";var d=localStorage.getItem("lance-density")||"comfortable";var mode=t==="system"?(window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):(t==="light"?"light":"dark");document.documentElement.classList.toggle("dark",mode==="dark");document.documentElement.dataset.theme=mode;document.documentElement.dataset.accent=a;document.documentElement.dataset.density=d;}catch(e){document.documentElement.classList.add("dark");}})();`;
 
 type ThemeCtx = Appearance & {
   setTheme: (theme: ThemeMode) => void;

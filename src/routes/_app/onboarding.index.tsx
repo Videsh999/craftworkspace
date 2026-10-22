@@ -2,7 +2,6 @@ import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ClipboardCheck } from "lucide-react";
 import { useState } from "react";
-import { EnrollEmployeeDialog } from "@/components/enroll-employee";
 import { EmptyState, PageHeader, Surface } from "@/components/marks";
 import { Button } from "@/components/ui/button";
 import { Badge, PersonAvatar, ProgressRail, Skeleton } from "@/components/ui/display";
@@ -36,9 +35,9 @@ function OnboardingDeskPage() {
         description="First two weeks for founders and the executive assistant — owned by the desk, visible to the Founder & CEO."
         actions={
           canEnroll(me.role) ? (
-            <EnrollEmployeeDialog>
-              <Button size="sm">Enroll executive</Button>
-            </EnrollEmployeeDialog>
+            <Link to="/employees/new" search={{ department: "", role: "" }}>
+              <Button size="sm">Add employee</Button>
+            </Link>
           ) : null
         }
       />

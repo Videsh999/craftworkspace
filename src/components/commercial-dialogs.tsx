@@ -124,7 +124,7 @@ export function CreateLeadDialog({ children }: { children?: ReactNode }) {
             </Select>
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="lead-owner">Owner</Label>
+            <Label htmlFor="lead-owner">Assigned to</Label>
             <Select id="lead-owner" name="ownerId" defaultValue={me.id}>
               {owners.map((p) => (
                 <option key={p.id} value={p.id}>

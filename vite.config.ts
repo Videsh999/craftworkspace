@@ -1,4 +1,4 @@
-import { readdirSync } from "node:fs";
+import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import type { Plugin } from "vite";
 import { defineConfig } from "vite";
@@ -11,6 +11,8 @@ import { grokPwaPlugin } from "./scripts/grok-pwa-plugin.mjs";
 // @ts-expect-error JS plugin alongside the TS vite config
 import { appEnvPlugin } from "./scripts/app-env-plugin.mjs";
 import { isMigrationFile } from "./scripts/migration-plan.mjs";
+// @ts-expect-error JS module alongside the TS vite config
+import { patchVercelAssetCache } from "./scripts/fix-vercel-asset-cache.mjs";
 
 /** The files `src/lib/db.ts` globs — same directory, same non-recursive scope. */
 function hasGlobbedMigrations(root: string): boolean {
@@ -142,6 +144,22 @@ function authPopupPlugin(): Plugin {
   };
 }
 
+function permanentAssetCachePlugin(): Plugin {
+  return {
+    name: "lance:permanent-asset-cache",
+    apply: "build",
+    enforce: "post",
+    closeBundle() {
+      const outputDir = join(process.cwd(), ".vercel", "output");
+      if (!existsSync(join(outputDir, "config.json"))) return;
+      try {
+        patchVercelAssetCache(outputDir);
+      } catch (err) {
+        this.error(err instanceof Error ? err.message : "Failed to patch asset cache routes");
+      }
+    },
+  };
+}
 // `0.0.0.0:8080` is the live-preview contract — don't change host/port.
 // The dev server starts once `src/router.tsx` and `src/routes/` exist — see
 // AGENTS.md § "First scaffold".
@@ -150,6 +168,9 @@ export default defineConfig(({ command, isPreview }) => ({
     host: "0.0.0.0",
     port: 8080,
     strictPort: true,
+    // The preview iframe uses a changing *.grok-sandbox.com host. Vite blocks
+    // that host unless it is allowed, and the frame then shows "refused to connect".
+    allowedHosts: true,
   },
   preview: {
     host: "127.0.0.1",
@@ -179,5 +200,6 @@ export default defineConfig(({ command, isPreview }) => ({
         ]
       : []),
     viteReact(),
+    permanentAssetCachePlugin(),
   ],
 }));

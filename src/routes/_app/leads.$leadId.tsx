@@ -9,7 +9,7 @@ import { Badge, PersonAvatar, ProgressRail, Skeleton } from "@/components/ui/dis
 import { Input, Label, Select, Textarea } from "@/components/ui/forms";
 import { useWorkspace } from "@/components/workspace";
 import { hasPerm } from "@/lib/permissions";
-import { addLeadActivity, getLead, updateLead } from "@/lib/server/fns";
+import { addLeadActivity, getLead, issueClientPack, updateLead } from "@/lib/server/fns";
 import {
   FINANCE_CATEGORY_LABEL,
   FINANCE_KIND_LABEL,
@@ -48,8 +48,8 @@ function LeadDetailPage() {
   const save = useMutation({
     mutationFn: (data: Parameters<typeof updateLead>[0] extends { data: infer D } ? D : never) =>
       updateLead({ data }),
-    onSuccess: async () => {
-      toast.success("Lead updated");
+    onSuccess: async (r) => {
+      toast.success(r.issued ? "Client opened. Welcome, thank-you and invoice issued." : "Lead updated");
       await qc.invalidateQueries();
     },
     onError: (e: Error) => toast.error(e.message),
@@ -68,7 +68,7 @@ function LeadDetailPage() {
   if (q.isPending) return <Skeleton className="h-96" />;
   if (!q.data) return <EmptyState title="Lead not found" description="It may have been removed, or you don’t have access." />;
 
-  const { lead, activities, money } = q.data;
+  const { lead, activities, money, clientId } = q.data;
   const owner = members.find((m) => m.id === lead.ownerId);
   const owners = members.filter(
     (m) => m.status === "active" && ["ceo", "founder", "executive_assistant", "manager"].includes(m.role),
@@ -137,6 +137,28 @@ function LeadDetailPage() {
                 Pipeline
               </Button>
             </Link>
+            {clientId ? (
+              <Link to="/clients/$clientId" params={{ clientId }}>
+                <Button size="sm" variant="secondary">
+                  Client desk
+                </Button>
+              </Link>
+            ) : canManage && lead.stage === "won" ? (
+              <Button
+                size="sm"
+                onClick={() =>
+                  issueClientPack({ data: lead.id }).then(
+                    async (r) => {
+                      toast.success(r.issued ? "Welcome, thank-you and invoice issued." : "Client already open");
+                      await qc.invalidateQueries();
+                    },
+                    (e: Error) => toast.error(e.message),
+                  )
+                }
+              >
+                Issue welcome pack
+              </Button>
+            ) : null}
             {canManage && lead.stage !== "won" ? (
               <Button
                 size="sm"
@@ -192,7 +214,7 @@ function LeadDetailPage() {
           <p className="mt-1 text-[11px] text-muted-foreground">{money.length} entries</p>
         </Surface>
         <Surface className="p-4">
-          <p className="text-[11px] font-medium tracking-[0.14em] text-muted-foreground uppercase">Owner</p>
+          <p className="text-[11px] font-medium tracking-[0.14em] text-muted-foreground uppercase">Assigned to</p>
           <div className="mt-2 flex items-center gap-2">
             <PersonAvatar person={owner} />
             <p className="text-sm">{owner?.displayName ?? "Unassigned"}</p>
@@ -318,7 +340,7 @@ function LeadDetailPage() {
                   </Select>
                 </div>
                 <div className="space-y-1.5">
-                  <Label htmlFor="ownerId">Owner</Label>
+                  <Label htmlFor="ownerId">Assigned to</Label>
                   <Select id="ownerId" name="ownerId" defaultValue={lead.ownerId ?? me.id} disabled={!canManage}>
                     {owners.map((p) => (
                       <option key={p.id} value={p.id}>

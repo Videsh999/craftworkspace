@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { type FormEvent, useState } from "react";
+import { useEffect, type FormEvent, useState } from "react";
 import { toast } from "sonner";
 import { CreateTaskDialog } from "@/components/create-dialogs";
 import { MeetButton } from "@/components/meet-dialog";
@@ -15,6 +15,7 @@ import { addProjectMember, getProject, listMeetings, updateProject, updateProjec
 import { hasPerm } from "@/lib/permissions";
 import { PROJECT_STATUSES, PRIORITIES, STATUS_LABEL, type ProjectMemberRole, type TaskStatus } from "@/lib/types";
 import { formatShortDate, relativeTime } from "@/lib/utils";
+import { rememberView } from "@/lib/recent";
 
 export const Route = createFileRoute("/_app/projects/$projectId")({
   component: ProjectDetailPage,
@@ -45,10 +46,18 @@ function ProjectDetailPage() {
     onError: (e: Error) => toast.error(e.message),
   });
 
+  useEffect(() => {
+    const project = q.data?.project;
+    if (!project) return;
+    rememberView({ kind: "project", id: project.id, title: project.name, href: `/projects/${project.id}` });
+  }, [q.data?.project?.id, q.data?.project?.name]);
+
   if (q.isPending) return <Skeleton className="h-96" />;
   if (!q.data) return <EmptyState title="Project not found" description="It may have been archived." />;
 
-  const { project, tasks, milestones, files, activity, channelId } = q.data;
+  const { project, client, tasks, milestones, files, activity, channelId } = q.data;
+  const canClients = hasPerm(me.role, "lead.view");
+  const projectLead = members.find((member) => member.id === project.ownerId);
   const byTag = new Map<string, { total: number; done: number }>();
   for (const t of tasks) {
     const key = t.tags[0] || "general";
@@ -82,6 +91,21 @@ function ProjectDetailPage() {
           </div>
         }
       />
+      {client ? (
+        <p className="text-sm text-muted-foreground">
+          Client{" "}
+          {canClients ? (
+            <Link to="/clients/$clientId" params={{ clientId: client.id }} className="text-brand hover:underline">
+              {client.company || client.name}
+            </Link>
+          ) : (
+            <span>{client.company || client.name}</span>
+          )}
+          {projectLead ? <span> · Project lead {projectLead.displayName}</span> : null}
+        </p>
+      ) : projectLead ? (
+        <p className="text-sm text-muted-foreground">Project lead {projectLead.displayName}</p>
+      ) : null}
       <div className="grid gap-3 sm:grid-cols-3">
         <Surface className="p-4">
           <p className="text-xs tracking-wide text-muted-foreground uppercase">Progress</p>

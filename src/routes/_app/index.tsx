@@ -1,25 +1,29 @@
-import { useQuery } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Video } from "lucide-react";
-import { getDashboard, listProjects } from "@/lib/server/fns";
-import { CreateLeadDialog } from "@/components/commercial-dialogs";
-import { CreateTaskDialog } from "@/components/create-dialogs";
-import { EnrollEmployeeDialog } from "@/components/enroll-employee";
-import { MeetDialog } from "@/components/meet-dialog";
-import { EmptyState, PageHeader, StatCard, Surface, TaskRow } from "@/components/marks";
+import type { ReactNode } from "react";
+import { askLanceAi, getDashboard, listClients, listMyClientWork } from "@/lib/server/fns";
+import { AssignWorkDialog } from "@/components/assign-work";
+import { EmptyState, PageHeader, Surface } from "@/components/marks";
 import { Button } from "@/components/ui/button";
 import { PersonAvatar, ProgressRail, Skeleton } from "@/components/ui/display";
 import { useWorkspace } from "@/components/workspace";
-import { canEnroll, hasPerm, isExecOffice, portalEyebrow, portalLabel } from "@/lib/permissions";
-import { firstName, formatInrCompact, formatShortDate, greetingForHour, relativeTime } from "@/lib/utils";
+import { hasPerm, isExecOffice } from "@/lib/permissions";
+import { readRecent, type RecentView } from "@/lib/recent";
+import { CLIENT_STATUS_LABEL } from "@/lib/types";
+import { firstName, formatShortDate, greetingForHour, relativeTime } from "@/lib/utils";
 
 export const Route = createFileRoute("/_app/")({ component: DashboardPage });
 
 function DashboardPage() {
   const { me, members } = useWorkspace();
-  const dash = useQuery({ queryKey: ["dashboard"], queryFn: () => getDashboard() });
-  const projects = useQuery({ queryKey: ["projects"], queryFn: () => listProjects() });
+  const dash = useQuery({ queryKey: ["dashboard"], queryFn: () => getDashboard(), refetchInterval: 20_000 });
+  const [recent, setRecent] = useState<RecentView[]>([]);
   const hour = new Date().getHours();
+  useEffect(() => {
+    setRecent(readRecent());
+  }, []);
 
   if (dash.isPending) {
     return (
@@ -40,158 +44,217 @@ function DashboardPage() {
   const ops = me.role === "manager" || me.role === "team_lead";
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       <PageHeader
-        eyebrow={portalEyebrow(me.role)}
+        eyebrow="Today"
         title={`${greetingForHour(hour)}, ${firstName(me.displayName)}`}
-        description={
-          me.role === "employee"
-            ? "Your work, meetings and the people around you — in one place."
-            : me.role === "team_lead"
-              ? "Your team’s work, reviews and meetings for today."
-              : me.role === "manager"
-                ? "Operational view of teams, projects and work in motion."
-                : me.role === "executive_assistant"
-                  ? "The Founder & CEO office — calendar, meetings, people and follow-through."
-                  : me.role === "founder"
-                    ? "Leadership command of the company, pipeline and money."
-                    : "Executive command of the company operating system."
-        }
+        description={me.role === "employee" ? "One next step. Then the work that is yours." : "What needs you, then who can take the rest."}
         actions={<RoleActions role={me.role} />}
       />
 
-      {executive || ops ? (
-        <Surface className="p-5">
-          <p className="text-[11px] font-medium tracking-[0.18em] text-muted-foreground uppercase">
-            {me.role === "founder"
-              ? "Today’s leadership brief"
-              : me.role === "ceo"
-                ? "Company overview"
-                : me.role === "executive_assistant"
-                  ? "Executive desk"
-                  : "Operations brief"}
+      <Briefing
+        data={d}
+        executive={executive}
+        ops={ops}
+        live={dash.isFetching ? "Updating…" : `Updated ${relativeTime(new Date(dash.dataUpdatedAt).toISOString())}`}
+      />
+
+      <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1.7fr)_minmax(15rem,0.85fr)]">
+        <div className="space-y-6">
+          <NextStep
+            overdue={d.stats.overdue}
+            dueToday={d.stats.dueToday}
+            review={d.stats.pendingReview}
+            calls={d.commercial?.overdueFollowups ?? 0}
+            blocked={d.stats.blocked}
+            canAssign={hasPerm(me.role, "task.assign")}
+            canReview={executive || ops}
+            canCalls={hasPerm(me.role, "lead.view")}
+          />
+
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <StatLink label="On you" value={d.stats.myActive} focus="mine" />
+            <StatLink label="Due today" value={d.stats.dueToday} focus="today" />
+            <StatLink label="In review" value={d.stats.pendingReview} focus="review" />
+            <StatLink label="Blocked" value={d.stats.blocked} focus="blocked" alert />
+          </div>
+
+          <p className="text-sm text-muted-foreground">
+            {executive || ops
+              ? `${d.movement.thisWeek} finished this week · ${d.movement.lastWeek} last week`
+              : d.movement.thisWeek === 1
+                ? "You finished 1 task this week"
+                : `You finished ${d.movement.thisWeek} tasks this week`}
           </p>
-          <p className="mt-2 font-display text-lg font-semibold">{portalLabel(me.role)}</p>
-          <ul className="mt-3 grid gap-2 text-sm text-muted-foreground sm:grid-cols-2">
-            <li>{d.brief.attentionProjects} projects need attention</li>
-            <li>{d.brief.dueToday} tasks due today</li>
-            <li>{d.brief.overdue} overdue</li>
-            <li>{d.brief.blocked} blocked</li>
-            {executive ? <li>{d.brief.invited} employees onboarding</li> : null}
-            {executive && (d.execOnboarding?.length ?? 0) > 0 ? (
-              <li>
-                {d.execOnboarding.length} executive {d.execOnboarding.length === 1 ? "desk" : "desks"} in first two weeks
-              </li>
-            ) : null}
-            {d.commercial ? (
-              <li>
-                {formatInrCompact(d.commercial.profitYtd)} profit YTD · {d.commercial.openLeads} live deals
-              </li>
-            ) : null}
-            {d.commercial && d.commercial.overdueFollowups > 0 ? (
-              <li>{d.commercial.overdueFollowups} lead follow-ups overdue</li>
-            ) : null}
-            <li>{d.brief.meetingsToday} meetings today</li>
-            <li>{d.stats.pendingReview} in review</li>
-          </ul>
-        </Surface>
-      ) : null}
 
-      <section className="stagger-in grid gap-3 sm:grid-cols-3">
-        <StatCard label="My work" value={d.stats.myActive} hint={`${d.stats.myCompleted} completed by you`} />
-        <StatCard
-          label={executive ? "Active projects" : "Projects"}
-          value={d.stats.activeProjects}
-          hint={`${d.stats.activeEmployees} people in the org`}
-          tone="brand"
-        />
-        <StatCard
-          label="Due today"
-          value={d.stats.dueToday}
-          hint={d.stats.overdue ? `${d.stats.overdue} overdue` : "Nothing slipping"}
-          tone={d.stats.dueToday > 0 ? "danger" : "ok"}
-        />
-      </section>
-
-      {executive ? (
-        <section className="grid gap-3 sm:grid-cols-3 lg:grid-cols-5">
-          <StatCard label="Employees" value={d.stats.activeEmployees} hint={`${d.stats.totalEmployees} on file · ${d.stats.invitedEmployees} invited`} />
-          <StatCard label="Projects" value={d.stats.activeProjects} hint={`${d.stats.totalProjects} total`} />
-          <StatCard label="Open tasks" value={d.stats.pendingTasks} hint={`${d.stats.completedTasks} completed`} />
-          <StatCard label="Overdue" value={d.stats.overdue} tone={d.stats.overdue ? "danger" : "default"} />
-          <StatCard label="Blocked" value={d.stats.blocked} tone={d.stats.blocked ? "danger" : "default"} />
-        </section>
-      ) : null}
-
-      {ops ? (
-        <section className="grid gap-3 sm:grid-cols-4">
-          <StatCard label="Team open" value={d.stats.pendingTasks} />
-          <StatCard label="In review" value={d.stats.pendingReview} tone="brand" />
-          <StatCard label="Overdue" value={d.stats.overdue} tone={d.stats.overdue ? "danger" : "default"} />
-          <StatCard label="Blocked" value={d.stats.blocked} tone={d.stats.blocked ? "danger" : "default"} />
-        </section>
-      ) : null}
-
-      {d.commercial ? (
-        <section className="space-y-3">
-          {hasPerm(me.role, "finance.view") ? (
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-              <StatCard
-                label="Revenue YTD"
-                value={formatInrCompact(d.commercial.revenueYtd)}
-                hint={`This month ${formatInrCompact(d.commercial.revenueMonth)}`}
-                tone="ok"
-              />
-              <StatCard
-                label="Cost YTD"
-                value={formatInrCompact(d.commercial.costYtd)}
-                hint={`This month ${formatInrCompact(d.commercial.costMonth)}`}
-              />
-              <StatCard
-                label="Profit YTD"
-                value={formatInrCompact(d.commercial.profitYtd)}
-                hint={`${d.commercial.marginPct}% margin`}
-                tone={d.commercial.profitYtd >= 0 ? "ok" : "danger"}
-              />
-              <StatCard
-                label="Pipeline"
-                value={formatInrCompact(d.commercial.pipelineOpen)}
-                hint={`${formatInrCompact(d.commercial.pipelineWeighted)} weighted`}
-                tone="brand"
-              />
-              <StatCard
-                label="Follow-ups"
-                value={d.commercial.dueTodayFollowups}
-                hint={d.commercial.overdueFollowups ? `${d.commercial.overdueFollowups} overdue` : "On time"}
-                tone={d.commercial.overdueFollowups ? "danger" : "ok"}
-              />
-            </div>
-          ) : hasPerm(me.role, "lead.view") ? (
-            <div className="grid gap-3 sm:grid-cols-3">
-              <StatCard
-                label="Pipeline"
-                value={formatInrCompact(d.commercial.pipelineOpen)}
-                hint={`${d.commercial.openLeads} live deals`}
-                tone="brand"
-              />
-              <StatCard label="Won this month" value={d.commercial.wonMonth} tone="ok" />
-              <StatCard
-                label="Follow-ups"
-                value={d.commercial.dueTodayFollowups}
-                hint={d.commercial.overdueFollowups ? `${d.commercial.overdueFollowups} overdue` : "On time"}
-                tone={d.commercial.overdueFollowups ? "danger" : "ok"}
-              />
-            </div>
+          {d.upcoming.length > 0 ? (
+            <section>
+              <h2 className="mb-2 text-sm font-medium">On the clock</h2>
+              <ul className="divide-y divide-border">
+                {d.upcoming.slice(0, 5).map((item) => (
+                  <li key={`${item.type}-${item.id}`}>
+                    <ClockRow item={item} />
+                  </li>
+                ))}
+              </ul>
+            </section>
           ) : null}
-          {d.commercial.followups.length > 0 && hasPerm(me.role, "lead.view") ? (
-            <Surface className="p-5">
-              <div className="mb-4 flex items-center justify-between">
-                <div>
-                  <p className="text-[11px] font-medium tracking-[0.18em] text-muted-foreground uppercase">Commercial desk</p>
-                  <h2 className="mt-1 font-display text-base font-semibold">Lead follow-ups</h2>
-                </div>
+
+          {d.blockedWork.length > 0 ? (
+            <section>
+              <div className="mb-2 flex items-baseline justify-between">
+                <h2 className="text-sm font-medium">Blocked</h2>
+                <Link to="/tasks" search={{ focus: "blocked" }} className="text-xs text-muted-foreground hover:text-foreground">
+                  All blocked
+                </Link>
+              </div>
+              <ul className="divide-y divide-border">
+                {d.blockedWork.map((row) => (
+                  <li key={row.id}>
+                    <Link to="/tasks/$taskId" params={{ taskId: row.id }} className="block py-2.5">
+                      <span className="flex items-baseline justify-between gap-3">
+                        <span className="truncate text-sm">{row.title}</span>
+                        <span className="shrink-0 text-xs text-danger">{blockedFor(row.since)}</span>
+                      </span>
+                      <span className="mt-0.5 block truncate text-xs text-muted-foreground">
+                        {row.reason || "No reason recorded"}
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
+
+          {d.overdueTasks.length > 0 ? (
+            <section>
+              <div className="mb-2 flex items-baseline justify-between">
+                <h2 className="text-sm font-medium">Late</h2>
+                <Link to="/tasks" search={{ focus: "overdue" }} className="text-xs text-muted-foreground hover:text-foreground">
+                  All overdue
+                </Link>
+              </div>
+              <ul className="divide-y divide-border">
+                {d.overdueTasks.slice(0, 5).map((task) => (
+                  <li key={task.id}>
+                    <Link to="/tasks/$taskId" params={{ taskId: task.id }} className="flex items-baseline justify-between gap-3 py-2.5">
+                      <span className="truncate text-sm">{task.title}</span>
+                      <span className="shrink-0 text-xs text-danger">{task.dueDate ? formatShortDate(task.dueDate) : "Late"}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
+
+          {d.atRisk.length > 0 && (executive || ops) ? (
+            <section>
+              <h2 className="mb-2 text-sm font-medium">Projects that need a look</h2>
+              <ul className="divide-y divide-border">
+                {d.atRisk.map((project) => (
+                  <li key={project.id} className="flex items-baseline justify-between gap-3 py-2.5">
+                    <Link to="/projects/$projectId" params={{ projectId: project.id }} className="truncate text-sm hover:underline">
+                      {project.name}
+                    </Link>
+                    <span className="shrink-0 text-xs text-muted-foreground">{project.reason}</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
+
+          <section>
+            <h2 className="mb-2 text-sm font-medium">What changed</h2>
+            {d.recentActivity.length === 0 ? (
+              <p className="text-sm text-muted-foreground">Nothing new yet.</p>
+            ) : (
+              <ul className="divide-y divide-border">
+                {groupActivity(d.recentActivity).slice(0, 6).map((row) => {
+                  const actor = members.find((m) => m.id === row.actorId);
+                  return (
+                    <li key={row.summary} className="flex items-start gap-3 py-2.5">
+                      <PersonAvatar person={actor} size="sm" />
+                      <div className="min-w-0">
+                        <p className="text-sm">
+                          {row.count > 1 ? `${row.count} × ` : ""}
+                          {row.summary}
+                        </p>
+                        <p className="text-xs text-muted-foreground">{relativeTime(row.createdAt)}</p>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </section>
+        </div>
+
+        <div className="space-y-6">
+          {hasPerm(me.role, "task.assign") && d.workload.length > 0 ? (
+            <section>
+              <div className="mb-2 flex items-baseline justify-between">
+                <h2 className="text-sm font-medium">Team</h2>
+                <AssignWorkDialog>
+                  <button type="button" className="text-xs text-muted-foreground hover:text-foreground">
+                    Assign
+                  </button>
+                </AssignWorkDialog>
+              </div>
+              <ul className="divide-y divide-border">
+                {d.workload.slice(0, 6).map((row) => (
+                  <li key={row.profileId}>
+                    <Link to="/employees/$employeeId" params={{ employeeId: row.profileId }} className="flex items-baseline justify-between gap-3 py-2">
+                      <span className="truncate text-sm">{row.name}</span>
+                      <span className="shrink-0 text-xs text-muted-foreground">
+                        {row.active} open{row.overdue ? ` · ${row.overdue} late` : ""}
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
+
+          {d.meetingsToday.length > 0 ? (
+            <section>
+              <div className="mb-2 flex items-baseline justify-between">
+                <h2 className="text-sm font-medium">Meetings</h2>
+                <Link to="/meetings" className="text-xs text-muted-foreground hover:text-foreground">
+                  All
+                </Link>
+              </div>
+              <ul className="divide-y divide-border">
+                {d.meetingsToday.map((meeting) => (
+                  <li key={meeting.id}>
+                    <Link to="/meetings/$meetingId" params={{ meetingId: meeting.id }} className="flex items-center gap-2 py-2 text-sm">
+                      <Video className="size-3.5 text-muted-foreground" />
+                      <span className="truncate">{meeting.title}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
+
+          {recent.length > 0 ? (
+            <section>
+              <h2 className="mb-2 text-sm font-medium">Continue</h2>
+              <ul className="divide-y divide-border">
+                {recent.slice(0, 4).map((item) => (
+                  <li key={`${item.kind}-${item.id}`}>
+                    <RecentLink item={item} />
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
+
+          {d.commercial && d.commercial.followups.length > 0 && hasPerm(me.role, "lead.view") ? (
+            <section>
+              <div className="mb-2 flex items-baseline justify-between">
+                <h2 className="text-sm font-medium">Calls</h2>
                 <Link to="/leads" className="text-xs text-muted-foreground hover:text-foreground">
-                  Open pipeline
+                  Pipeline
                 </Link>
               </div>
               <ul className="divide-y divide-border">
@@ -200,294 +263,390 @@ function DashboardPage() {
                   const overdue = Boolean(row.nextFollowUp && row.nextFollowUp < today);
                   return (
                     <li key={row.id}>
-                      <Link
-                        to="/leads/$leadId"
-                        params={{ leadId: row.id }}
-                        className="flex items-center justify-between gap-3 py-2.5"
-                      >
-                        <div className="min-w-0">
-                          <p className="truncate text-sm">{row.company || row.name}</p>
-                          <p className="truncate text-[11px] text-muted-foreground">{row.name}</p>
-                        </div>
-                        <span className="hidden text-xs tabular-nums text-muted-foreground sm:block">
-                          {formatInrCompact(row.valueInr)}
-                        </span>
-                        <span className={`text-xs ${overdue ? "text-danger" : "text-muted-foreground"}`}>
-                          {overdue ? "Overdue" : formatShortDate(row.nextFollowUp)}
+                      <Link to="/leads/$leadId" params={{ leadId: row.id }} className="flex items-baseline justify-between gap-3 py-2">
+                        <span className="truncate text-sm">{row.company || row.name}</span>
+                        <span className={`shrink-0 text-xs ${overdue ? "text-danger" : "text-muted-foreground"}`}>
+                          {overdue ? "Late" : formatShortDate(row.nextFollowUp)}
                         </span>
                       </Link>
                     </li>
                   );
                 })}
               </ul>
-            </Surface>
+            </section>
           ) : null}
-        </section>
-      ) : null}
+        </div>
+      </div>
 
       {d.myOnboarding ? (
-        <Surface className="p-5">
-          <div className="mb-4 flex items-center justify-between gap-3">
-            <div>
-              <p className="text-[11px] font-medium tracking-[0.18em] text-muted-foreground uppercase">Your first two weeks</p>
-              <h2 className="mt-1 font-display text-base font-semibold">Continue onboarding</h2>
-            </div>
-            <Link to="/onboarding/$onboardingId" params={{ onboardingId: d.myOnboarding.id }}>
-              <Button size="sm" variant="secondary">
-                Open checklist
-              </Button>
+        <section className="max-w-xl">
+          <div className="mb-2 flex items-baseline justify-between gap-3">
+            <h2 className="text-sm font-medium">Your first two weeks</h2>
+            <Link to="/onboarding/$onboardingId" params={{ onboardingId: d.myOnboarding.id }} className="text-xs text-muted-foreground hover:text-foreground">
+              Open checklist
             </Link>
           </div>
           <p className="text-sm text-muted-foreground">
-            {d.myOnboarding.stepDone} of {d.myOnboarding.stepTotal} steps · desk owned by {d.myOnboarding.ownerName ?? "the office"}
+            {d.myOnboarding.stepDone} of {d.myOnboarding.stepTotal} steps
             {d.myOnboarding.dueAt ? ` · due ${formatShortDate(d.myOnboarding.dueAt)}` : ""}
           </p>
-          <ProgressRail value={d.myOnboarding.progress} className="mt-3" />
-        </Surface>
+          <ProgressRail value={d.myOnboarding.progress} className="mt-2" />
+        </section>
       ) : null}
 
-      {executive && (d.execOnboarding?.length ?? 0) > 0 ? (
+      <ClientPulse />
+    </div>
+  );
+}
+
+function blockedFor(iso: string) {
+  const days = Math.floor((Date.now() - new Date(iso).getTime()) / 86400000);
+  if (days <= 0) return "since today";
+  if (days === 1) return "for 1 day";
+  return `for ${days} days`;
+}
+
+function ClockRow({
+  item,
+}: {
+  item: { id: string; title: string; dueDate: string; type: "task" | "milestone" | "event" | "meeting"; href?: string };
+}) {
+  const label = item.type === "meeting" ? "Meeting" : item.type === "milestone" ? "Milestone" : "Due";
+  const body = (
+    <span className="flex items-baseline justify-between gap-3 py-2.5">
+      <span className="truncate text-sm">{item.title}</span>
+      <span className="shrink-0 text-xs text-muted-foreground">
+        {label} · {formatShortDate(item.dueDate)}
+      </span>
+    </span>
+  );
+  if (item.type === "task") return <Link to="/tasks/$taskId" params={{ taskId: item.id }}>{body}</Link>;
+  if (item.type === "meeting") return <Link to="/meetings/$meetingId" params={{ meetingId: item.id }}>{body}</Link>;
+  return body;
+}
+
+function Briefing({
+  data,
+  executive,
+  ops,
+  live,
+}: {
+  data: {
+    stats: { overdue: number; blocked: number; pendingReview: number; myActive: number };
+    movement: { thisWeek: number; lastWeek: number };
+    atRisk: { id: string; name: string; reason: string }[];
+    blockedWork: { id: string; title: string; reason: string; since: string }[];
+  };
+  executive: boolean;
+  ops: boolean;
+  live: string;
+}) {
+  const lead = executive || ops;
+  const sentences: string[] = [];
+  if (lead) {
+    const parts = [
+      data.stats.overdue ? `${data.stats.overdue} late` : "",
+      data.stats.blocked ? `${data.stats.blocked} blocked` : "",
+      data.stats.pendingReview ? `${data.stats.pendingReview} waiting for review` : "",
+    ].filter(Boolean);
+    sentences.push(parts.length ? `${parts.join(", ")}.` : "Nothing is late, blocked, or waiting for review.");
+    sentences.push(`${data.movement.thisWeek} finished this week, ${data.movement.lastWeek} last week.`);
+    if (data.atRisk[0]) sentences.push(`${data.atRisk[0].name} needs a look: ${data.atRisk[0].reason}.`);
+  } else {
+    sentences.push(data.stats.myActive ? `${data.stats.myActive} tasks are on you.` : "Nothing is assigned to you right now.");
+    if (data.stats.overdue) sentences.push(`${data.stats.overdue} ${data.stats.overdue === 1 ? "is" : "are"} late.`);
+  }
+  const block = data.blockedWork[0];
+  if (block) {
+    sentences.push(
+      `${block.title} has been blocked ${blockedFor(block.since)}${block.reason ? `: ${block.reason}` : ""}.`,
+    );
+  }
+  const [note, setNote] = useState<string | null>(null);
+  const explain = useMutation({
+    mutationFn: () =>
+      askLanceAi({
+        data: {
+          prompt: `Explain only these live workspace facts. Do not invent numbers, people, or projects.\n${sentences.join("\n")}`,
+        },
+      }),
+    onSuccess: (res) => {
+      setNote(
+        res.ok
+          ? res.text
+          : res.error.includes("not available")
+            ? "Lance AI is not connected. The briefing above is still calculated from the records."
+            : res.error,
+      );
+    },
+  });
+
+  return (
+    <section className="rounded-2xl border border-border bg-card px-5 py-5 shadow-soft">
+      <div className="mb-3 flex items-center justify-between gap-3">
+        <h2 className="text-sm font-medium">Live briefing</h2>
+        <span className="text-xs text-muted-foreground">{live}</span>
+      </div>
+      <p className="max-w-3xl text-sm leading-6">{sentences.join(" ")}</p>
+      <div className="mt-4 flex flex-wrap gap-2">
+        {data.stats.overdue > 0 ? (
+          <Link to="/tasks" search={{ focus: "overdue" }} className="rounded-full border border-border px-3 py-1 text-xs hover:bg-accent">
+            Open overdue
+          </Link>
+        ) : null}
+        {data.stats.blocked > 0 ? (
+          <Link to="/tasks" search={{ focus: "blocked" }} className="rounded-full border border-border px-3 py-1 text-xs hover:bg-accent">
+            View blockers
+          </Link>
+        ) : null}
+        {lead && data.stats.pendingReview > 0 ? (
+          <Link to="/tasks" search={{ focus: "review" }} className="rounded-full border border-border px-3 py-1 text-xs hover:bg-accent">
+            Review queue
+          </Link>
+        ) : null}
+        {lead && data.atRisk[0] ? (
+          <Link to="/projects/$projectId" params={{ projectId: data.atRisk[0].id }} className="rounded-full border border-border px-3 py-1 text-xs hover:bg-accent">
+            Open project
+          </Link>
+        ) : null}
+        <button
+          type="button"
+          disabled={explain.isPending}
+          onClick={() => explain.mutate()}
+          className="rounded-full border border-border px-3 py-1 text-xs hover:bg-accent disabled:opacity-50"
+        >
+          {explain.isPending ? "Asking Lance…" : "Explain with Lance"}
+        </button>
+        <Link to="/analytics" className="rounded-full border border-border px-3 py-1 text-xs hover:bg-accent">
+          Analytics
+        </Link>
+      </div>
+      {note ? <p className="mt-3 whitespace-pre-wrap text-sm text-muted-foreground">{note}</p> : null}
+    </section>
+  );
+}
+
+function StatLink({ label, value, focus, alert }: { label: string; value: number; focus: string; alert?: boolean }) {
+  const hot = alert && value > 0;
+  return (
+    <Link
+      to="/tasks"
+      search={{ focus }}
+      className="rounded-2xl border border-border bg-card px-4 py-4 shadow-soft transition-colors hover:border-brand/40"
+    >
+      <p className="text-xs font-medium text-muted-foreground">{label}</p>
+      <p className={`mt-2 font-display text-3xl font-semibold tabular-nums tracking-tight ${hot ? "text-danger" : ""}`}>{value}</p>
+    </Link>
+  );
+}
+
+function groupActivity(items: { id: string; summary: string; createdAt: string; actorId: string | null }[]) {
+  const groups: { summary: string; count: number; createdAt: string; actorId: string | null }[] = [];
+  for (const item of items) {
+    const found = groups.find((row) => row.summary === item.summary);
+    if (found) found.count += 1;
+    else groups.push({ summary: item.summary, count: 1, createdAt: item.createdAt, actorId: item.actorId });
+  }
+  return groups.map((row) =>
+    row.count > 1 && /nudge an overdue follow-up/i.test(row.summary)
+      ? { ...row, summary: `${row.count} follow-ups nudged` , count: 1 }
+      : row,
+  );
+}
+
+function RecentLink({ item }: { item: RecentView }) {
+  const className = "flex items-baseline justify-between gap-3 py-2.5";
+  const body = (
+    <>
+      <span className="truncate text-sm">{item.title}</span>
+      <span className="shrink-0 text-xs capitalize text-muted-foreground">{item.kind}</span>
+    </>
+  );
+  if (item.kind === "task") return <Link to="/tasks/$taskId" params={{ taskId: item.id }} className={className}>{body}</Link>;
+  if (item.kind === "project") return <Link to="/projects/$projectId" params={{ projectId: item.id }} className={className}>{body}</Link>;
+  if (item.kind === "person") return <Link to="/employees/$employeeId" params={{ employeeId: item.id }} className={className}>{body}</Link>;
+  return <Link to="/clients/$clientId" params={{ clientId: item.id }} className={className}>{body}</Link>;
+}
+
+function ClientPulse() {
+  const { me } = useWorkspace();
+  const canClients = hasPerm(me.role, "lead.view");
+  const clients = useQuery({ queryKey: ["clients"], queryFn: () => listClients(), enabled: canClients });
+  const mine = useQuery({ queryKey: ["my-client-work"], queryFn: () => listMyClientWork() });
+  const rows = clients.data ?? [];
+  const work = mine.data ?? [];
+  if (!canClients && work.length === 0 && !mine.isPending) return null;
+
+  return (
+    <div className="space-y-6">
+      {canClients ? (
         <Surface className="p-5">
           <div className="mb-4 flex items-center justify-between">
             <div>
-              <p className="text-[11px] font-medium tracking-[0.18em] text-muted-foreground uppercase">First two weeks</p>
-              <h2 className="mt-1 font-display text-base font-semibold">Executive onboarding</h2>
+              <h2 className="font-display text-base font-semibold">Clients</h2>
             </div>
-            <Link to="/onboarding" className="text-xs text-muted-foreground hover:text-foreground">
-              Open desk
+            <Link to="/clients" className="text-xs text-muted-foreground hover:text-foreground">
+              All clients
+            </Link>
+          </div>
+          {clients.isPending ? (
+            <Skeleton className="h-16" />
+          ) : rows.length === 0 ? (
+            <p className="text-sm text-muted-foreground">Win a lead and the welcome pack issues immediately.</p>
+          ) : (
+            <ul className="space-y-4">
+              {rows.slice(0, 4).map((c) => (
+                <li key={c.id}>
+                  <Link to="/clients/$clientId" params={{ clientId: c.id }} className="block">
+                    <div className="mb-1.5 flex items-baseline justify-between gap-3">
+                      <span className="truncate text-sm">{c.company || c.name}</span>
+                      <span className="shrink-0 text-xs text-muted-foreground">
+                        {CLIENT_STATUS_LABEL[c.status]} · {c.progress}%
+                      </span>
+                    </div>
+                    <ProgressRail value={c.progress} />
+                    <p className="mt-1.5 line-clamp-1 text-[11px] text-muted-foreground">{c.requirements}</p>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Surface>
+      ) : null}
+      {work.length > 0 ? (
+        <Surface className="p-5">
+          <div className="mb-4 flex items-center justify-between">
+            <h2 className="font-display text-base font-semibold">Your client work</h2>
+            <Link to="/my-work" className="text-xs text-muted-foreground hover:text-foreground">
+              Update progress
             </Link>
           </div>
           <ul className="space-y-4">
-            {d.execOnboarding.map((row) => (
-              <li key={row.id}>
-                <Link to="/onboarding/$onboardingId" params={{ onboardingId: row.id }} className="block">
-                  <div className="mb-1.5 flex items-center gap-3">
-                    <PersonAvatar person={row} size="sm" />
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm">{row.displayName}</p>
-                      <p className="text-[11px] text-muted-foreground">
-                        {row.stepDone}/{row.stepTotal} · {row.ownerName ?? "Unassigned"}
-                      </p>
-                    </div>
-                    <span className="text-xs tabular-nums text-muted-foreground">{row.progress}%</span>
-                  </div>
-                  <ProgressRail value={row.progress} />
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </Surface>
-      ) : null}
-
-      {d.atRisk.length > 0 && (executive || ops) ? (
-        <Surface className="p-5">
-          <h2 className="font-display text-base font-semibold">Project health</h2>
-          <ul className="mt-3 divide-y divide-border">
-            {d.atRisk.map((p) => (
-              <li key={p.id} className="flex items-center justify-between gap-3 py-2.5">
-                <Link to="/projects/$projectId" params={{ projectId: p.id }} className="text-sm hover:underline">
-                  {p.name}
-                </Link>
-                <span className="text-xs text-danger">{p.reason}</span>
-              </li>
-            ))}
-          </ul>
-        </Surface>
-      ) : null}
-
-      <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
-        <Surface className="p-5">
-          <div className="mb-4 flex items-center justify-between">
-            <h2 className="font-display text-base font-semibold">Project progress</h2>
-            <Link to="/projects" className="text-xs text-muted-foreground hover:text-foreground">
-              All projects
-            </Link>
-          </div>
-          <div className="space-y-4">
-            {d.projectProgress.map((p) => (
-              <Link key={p.id} to="/projects/$projectId" params={{ projectId: p.id }} className="block">
+            {work.slice(0, 4).map((w) => (
+              <li key={w.id}>
                 <div className="mb-1.5 flex items-baseline justify-between gap-3">
-                  <span className="text-sm">{p.name}</span>
-                  <span className="text-xs tabular-nums text-muted-foreground">{p.progress}%</span>
+                  <span className="truncate text-sm">{w.title}</span>
+                  <span className="shrink-0 text-xs tabular-nums text-muted-foreground">{w.percent}%</span>
                 </div>
-                <ProgressRail value={p.progress} />
-              </Link>
-            ))}
-          </div>
-        </Surface>
-
-        <Surface className="p-5">
-          <h2 className="font-display text-base font-semibold">{me.role === "employee" ? "Your tasks today" : "Today’s tasks"}</h2>
-          <div className="mt-3 divide-y divide-border">
-            {d.todayTasks.length === 0 ? (
-              <p className="py-6 text-sm text-muted-foreground">Nothing due today. Protect the focus.</p>
-            ) : (
-              d.todayTasks.map((t) => <TaskRow key={t.id} task={t} people={members} compact />)
-            )}
-          </div>
-        </Surface>
-      </div>
-
-      {d.meetingsToday.length > 0 ? (
-        <Surface className="p-5">
-          <div className="mb-3 flex items-center justify-between">
-            <h2 className="font-display text-base font-semibold">Meetings today</h2>
-            <Link to="/meetings" className="text-xs text-muted-foreground hover:text-foreground">
-              All meetings
-            </Link>
-          </div>
-          <ul className="space-y-2">
-            {d.meetingsToday.map((m) => (
-              <li key={m.id}>
-                <Link to="/meetings/$meetingId" params={{ meetingId: m.id }} className="flex items-center gap-3 rounded-xl px-2 py-2 hover:bg-accent/40">
-                  <span className="grid size-8 place-items-center rounded-lg bg-brand/15 text-brand">
-                    <Video className="size-3.5" />
-                  </span>
-                  <span className="min-w-0 flex-1 truncate text-sm">{m.title}</span>
-                  <span className="text-xs capitalize text-muted-foreground">{m.status}</span>
-                </Link>
+                <ProgressRail value={w.percent} />
+                <p className="mt-1 text-[11px] text-muted-foreground">{w.company || w.clientName}</p>
               </li>
             ))}
           </ul>
         </Surface>
-      ) : null}
-
-      <div className="grid gap-6 lg:grid-cols-2">
-        <Surface className="p-5">
-          <h2 className="font-display text-base font-semibold">
-            {me.role === "employee" ? "Your workload" : "Team workload"}
-          </h2>
-          <div className="mt-4 space-y-3">
-            {d.workload.slice(0, 8).map((w) => {
-              const person = members.find((m) => m.id === w.profileId);
-              return (
-                <div key={w.profileId} className="flex items-center gap-3">
-                  <PersonAvatar person={person ?? { displayName: w.name, avatarKey: "slate" }} size="sm" />
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm">{w.name}</p>
-                    <p className="text-[11px] text-muted-foreground">
-                      {w.active} active · {w.completed} done
-                    </p>
-                  </div>
-                  <span className="text-xs tabular-nums text-muted-foreground">{w.overdue} overdue</span>
-                </div>
-              );
-            })}
-          </div>
-        </Surface>
-
-        <Surface className="p-5">
-          <h2 className="font-display text-base font-semibold">Activity</h2>
-          <ul className="mt-4 space-y-3">
-            {d.recentActivity.map((a) => {
-              const actor = members.find((m) => m.id === a.actorId);
-              return (
-                <li key={a.id} className="flex gap-3 text-sm">
-                  <PersonAvatar person={actor} size="sm" />
-                  <div className="min-w-0">
-                    <p className="text-foreground">{a.summary}</p>
-                    <p className="text-xs text-muted-foreground">{relativeTime(a.createdAt)}</p>
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-        </Surface>
-      </div>
-
-      {d.announcements.length > 0 ? (
-        <Surface className="p-5">
-          <h2 className="font-display text-base font-semibold">Announcements</h2>
-          <ul className="mt-3 space-y-3">
-            {d.announcements.map((a) => (
-              <li key={a.id}>
-                <p className="text-sm font-medium">{a.title}</p>
-                <p className="text-sm text-muted-foreground">{a.body}</p>
-              </li>
-            ))}
-          </ul>
-        </Surface>
-      ) : null}
-
-      {d.overdueTasks.length > 0 ? (
-        <Surface className="p-5">
-          <div className="mb-3 flex items-center justify-between">
-            <h2 className="font-display text-base font-semibold">Overdue</h2>
-            <span className="text-xs text-danger">{d.overdueTasks.length} slipping</span>
-          </div>
-          {d.overdueTasks.map((t) => (
-            <TaskRow key={t.id} task={t} people={members} />
-          ))}
-        </Surface>
-      ) : null}
-
-      <Surface className="p-5">
-        <h2 className="font-display text-base font-semibold">Upcoming</h2>
-        <ul className="mt-3 divide-y divide-border">
-          {d.upcoming.map((u) => (
-            <li key={`${u.type}-${u.id}`} className="flex items-center justify-between py-2.5 text-sm">
-              {u.href ? (
-                <a href={u.href} className="hover:underline">
-                  {u.title}
-                </a>
-              ) : (
-                <span>{u.title}</span>
-              )}
-              <span className="text-xs text-muted-foreground">
-                {u.type} · {formatShortDate(u.dueDate)}
-              </span>
-            </li>
-          ))}
-        </ul>
-      </Surface>
-
-      {projects.data && projects.data.length === 0 ? (
-        <EmptyState title="No projects yet" description="Create the first project to start assigning work." />
       ) : null}
     </div>
   );
 }
 
 function RoleActions({ role }: { role: string }) {
+  const assign = hasPerm(role as never, "task.assign");
+  if (assign) {
+    return (
+      <AssignWorkDialog>
+        <Button>Assign work</Button>
+      </AssignWorkDialog>
+    );
+  }
   return (
-    <div className="flex flex-wrap gap-2">
-      {canEnroll(role as never) ? (
-        <EnrollEmployeeDialog>
-          <Button size="sm" variant="secondary">
-            Enroll
-          </Button>
-        </EnrollEmployeeDialog>
-      ) : null}
-      <CreateTaskDialog>
-        <Button size="sm">New task</Button>
-      </CreateTaskDialog>
-      {hasPerm(role as never, "project.create") ? (
-        <Link to="/projects">
-          <Button size="sm" variant="secondary">
-            Project
-          </Button>
-        </Link>
-      ) : null}
-      {hasPerm(role as never, "lead.manage") ? (
-        <CreateLeadDialog>
-          <Button size="sm" variant="secondary">
-            New lead
-          </Button>
-        </CreateLeadDialog>
-      ) : null}
-      {hasPerm(role as never, "finance.view") ? (
-        <Link to="/finance">
-          <Button size="sm" variant="secondary">
-            Finance
-          </Button>
-        </Link>
-      ) : null}
-      <MeetDialog>
-        <Button size="sm" variant="secondary">
-          <Video className="size-4" />
-          Meet
-        </Button>
-      </MeetDialog>
+    <Link to="/my-work">
+      <Button>Update my work</Button>
+    </Link>
+  );
+}
+
+function NextStep({
+  overdue,
+  dueToday,
+  review,
+  calls,
+  blocked,
+  canAssign,
+  canReview,
+  canCalls,
+}: {
+  overdue: number;
+  dueToday: number;
+  review: number;
+  calls: number;
+  blocked: number;
+  canAssign: boolean;
+  canReview: boolean;
+  canCalls: boolean;
+}) {
+  if (overdue > 0) {
+    return (
+      <Focus
+        title={overdue === 1 ? "1 piece of work is late" : `${overdue} pieces of work are late`}
+        body="Update it, or hand it to someone who can."
+        action={<Link to="/tasks" search={{ focus: "overdue" }}><Button>Open overdue</Button></Link>}
+      />
+    );
+  }
+  if (canReview && review > 0) {
+    return (
+      <Focus
+        title={review === 1 ? "1 update is waiting on you" : `${review} updates are waiting on you`}
+        body="Someone finished a step and needs a yes or a change."
+        action={<Link to="/tasks" search={{ focus: "review" }}><Button>Review</Button></Link>}
+      />
+    );
+  }
+  if (canCalls && calls > 0) {
+    return (
+      <Focus
+        title={calls === 1 ? "1 follow-up is late" : `${calls} follow-ups are late`}
+        body="Open the lead and note what was said. No amount is shown here."
+        action={<Link to="/leads"><Button>Open calls</Button></Link>}
+      />
+    );
+  }
+  if (dueToday > 0) {
+    return (
+      <Focus
+        title={dueToday === 1 ? "1 thing is due today" : `${dueToday} things are due today`}
+        body="Start with yours. A short note is enough when you move it."
+        action={<Link to="/tasks" search={{ focus: "today" }}><Button>Open today's work</Button></Link>}
+      />
+    );
+  }
+  if (blocked > 0) {
+    return (
+      <Focus
+        title={blocked === 1 ? "1 piece of work is blocked" : `${blocked} pieces of work are blocked`}
+        body="The reason is on the task. Clear it, or say what is still in the way."
+        action={<Link to="/tasks" search={{ focus: "blocked" }}><Button>See blocked work</Button></Link>}
+      />
+    );
+  }
+  return (
+    <Focus
+      title="Nothing needs you right now"
+      body={canAssign ? "Assign the next piece of work so someone can pick it up." : "New work will show up on My Work."}
+      action={
+        canAssign ? (
+          <AssignWorkDialog>
+            <Button>Assign work</Button>
+          </AssignWorkDialog>
+        ) : (
+          <Link to="/my-work">
+            <Button variant="secondary">My work</Button>
+          </Link>
+        )
+      }
+    />
+  );
+}
+
+function Focus({ title, body, action }: { title: string; body: string; action: ReactNode }) {
+  return (
+    <div className="flex flex-col gap-4 rounded-2xl border border-brand/25 bg-card px-5 py-5 shadow-soft sm:flex-row sm:items-end sm:justify-between">
+      <div>
+        <p className="text-[11px] font-medium tracking-[0.14em] text-brand uppercase">Your focus</p>
+        <h2 className="mt-2 font-display text-xl font-semibold tracking-tight">{title}</h2>
+        <p className="mt-1 max-w-xl text-sm leading-6 text-muted-foreground">{body}</p>
+      </div>
+      <div className="shrink-0">{action}</div>
     </div>
   );
 }

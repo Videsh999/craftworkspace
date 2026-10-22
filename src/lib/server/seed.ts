@@ -65,19 +65,19 @@ export async function seedOrganization(
     (${depHr}, ${orgId}, ${"HR"}, ${"People operations and enrollment."})`;
 
   const people: Person[] = [
-    { id: "seed_kiran", name: "Kiran Rao", title: "Director, Finance & HR", role: "manager", avatar: "ink", email: "kiran@tronx.dev", code: "TX-1002", phone: "+91 98000 10002", location: "Bengaluru", skills: "strategy,product,partnerships", bio: "Runs finance and people ops alongside the Founder & CEO." },
-    { id: "seed_maya", name: "Maya Shah", title: "Engineering Manager", role: "manager", avatar: "dusk", email: "maya@tronx.dev", code: "TX-1003", phone: "+91 98000 10003", location: "Bengaluru", skills: "engineering,delivery,mentoring", bio: "Runs software delivery across hospital, restaurant and estate." },
-    { id: "seed_aisha", name: "Aisha Khan", title: "Product Manager", role: "manager", avatar: "pine", email: "aisha@tronx.dev", code: "TX-1004", phone: "+91 98000 10004", location: "Hyderabad", skills: "product,growth,analytics", bio: "Owns review automation and the real-estate pipeline." },
-    { id: "seed_prakash", name: "Prakash", title: "Engineering Lead", role: "team_lead", avatar: "slate", email: "prakash@tronx.dev", code: "TX-1005", phone: "+91 98000 10005", location: "Bengaluru", skills: "backend,architecture,api", bio: "Leads the MERN team on hospital and restaurant platforms." },
-    { id: "seed_jordan", name: "Jordan Hale", title: "Design Lead", role: "team_lead", avatar: "sand", email: "jordan@tronx.dev", code: "TX-1006", phone: "+91 98000 10006", location: "Remote", skills: "product-design,systems,brand", bio: "Holds the visual system and design quality bar." },
-    { id: "seed_hemanth", name: "Hemanth", title: "Backend Engineer", role: "employee", avatar: "stone", email: "hemanth@tronx.dev", code: "TX-1007", phone: "+91 98000 10007", location: "Bengaluru", skills: "postgres,node,integrations", bio: "Appointment APIs, identity and clinic integrations." },
-    { id: "seed_infran", name: "Infran", title: "Full-stack Engineer", role: "employee", avatar: "zinc", email: "infran@tronx.dev", code: "TX-1008", phone: "+91 98000 10008", location: "Chennai", skills: "react,node,kds", bio: "Kitchen display, HL7 adapter and viewing scheduler." },
-    { id: "seed_harsha", name: "Harsha", title: "Product Designer", role: "employee", avatar: "sand", email: "harsha@tronx.dev", code: "TX-1009", phone: "+91 98000 10009", location: "Bengaluru", skills: "ui,a11y,motion", bio: "Patient portal, menu builder and kiosk attract loop." },
-    { id: "seed_faiziya", name: "Faiziya", title: "AI Engineer", role: "employee", avatar: "dusk", email: "faiziya@tronx.dev", code: "TX-1010", phone: "+91 98000 10010", location: "Bengaluru", skills: "llm,eval,voice", bio: "Reply copilot, kiosk voice and occupancy vision." },
-    { id: "seed_ravi", name: "Ravi", title: "Frontend Engineer", role: "employee", avatar: "ink", email: "ravi@tronx.dev", code: "TX-1011", phone: "+91 98000 10011", location: "Pune", skills: "react,typescript,charts", bio: "Ward board, reputation dashboard, inventory UI." },
-    { id: "seed_lena", name: "Lena Ortiz", title: "Operations Lead", role: "team_lead", avatar: "mist", email: "lena@tronx.dev", code: "TX-1012", phone: "+91 98000 10012", location: "Bengaluru", skills: "ops,vendor,process", bio: "Keeps delivery, vendors and internal systems moving." },
-    { id: "seed_noah", name: "Noah Kim", title: "Marketing Associate", role: "employee", avatar: "pine", email: "noah@tronx.dev", code: "TX-1013", phone: "+91 98000 10013", location: "Remote", skills: "content,campaigns,brand", bio: "Campaigns around restaurant SaaS and review automation." },
-    { id: "seed_ea", name: "Meera Iyer", title: "Executive Assistant", role: "executive_assistant", avatar: "mist", email: "meera@tronx.dev", code: "TX-1015", phone: "+91 98000 10015", location: "Bengaluru", skills: "calendar,coordination,communications", bio: "Runs the Founder & CEO office — calendar, meetings, follow-through and visitor flow." },
+    { id: "seed_kiran", name: "Kiran Rao", title: "Director, Finance & HR", role: "manager", avatar: "ink", email: "kiran@lance.dev", code: "TX-1002", phone: "+91 98000 10002", location: "Bengaluru", skills: "strategy,product,partnerships", bio: "Runs finance and people ops alongside the Founder & CEO." },
+    { id: "seed_maya", name: "Maya Shah", title: "Engineering Manager", role: "manager", avatar: "dusk", email: "maya@lance.dev", code: "TX-1003", phone: "+91 98000 10003", location: "Bengaluru", skills: "engineering,delivery,mentoring", bio: "Runs software delivery across hospital, restaurant and estate." },
+    { id: "seed_aisha", name: "Aisha Khan", title: "Product Manager", role: "manager", avatar: "pine", email: "aisha@lance.dev", code: "TX-1004", phone: "+91 98000 10004", location: "Hyderabad", skills: "product,growth,analytics", bio: "Owns review automation and the real-estate pipeline." },
+    { id: "seed_prakash", name: "Prakash", title: "Engineering Lead", role: "team_lead", avatar: "slate", email: "prakash@lance.dev", code: "TX-1005", phone: "+91 98000 10005", location: "Bengaluru", skills: "backend,architecture,api", bio: "Leads the MERN team on hospital and restaurant platforms." },
+    { id: "seed_jordan", name: "Jordan Hale", title: "Design Lead", role: "team_lead", avatar: "sand", email: "jordan@lance.dev", code: "TX-1006", phone: "+91 98000 10006", location: "Remote", skills: "product-design,systems,brand", bio: "Holds the visual system and design quality bar." },
+    { id: "seed_hemanth", name: "Hemanth", title: "Backend Engineer", role: "employee", avatar: "stone", email: "hemanth@lance.dev", code: "TX-1007", phone: "+91 98000 10007", location: "Bengaluru", skills: "postgres,node,integrations", bio: "Appointment APIs, identity and clinic integrations." },
+    { id: "seed_infran", name: "Infran", title: "Full-stack Engineer", role: "employee", avatar: "zinc", email: "infran@lance.dev", code: "TX-1008", phone: "+91 98000 10008", location: "Chennai", skills: "react,node,kds", bio: "Kitchen display, HL7 adapter and viewing scheduler." },
+    { id: "seed_harsha", name: "Harsha", title: "Product Designer", role: "employee", avatar: "sand", email: "harsha@lance.dev", code: "TX-1009", phone: "+91 98000 10009", location: "Bengaluru", skills: "ui,a11y,motion", bio: "Patient portal, menu builder and kiosk attract loop." },
+    { id: "seed_faiziya", name: "Faiziya", title: "AI Engineer", role: "employee", avatar: "dusk", email: "faiziya@lance.dev", code: "TX-1010", phone: "+91 98000 10010", location: "Bengaluru", skills: "llm,eval,voice", bio: "Reply copilot, kiosk voice and occupancy vision." },
+    { id: "seed_ravi", name: "Ravi", title: "Frontend Engineer", role: "employee", avatar: "ink", email: "ravi@lance.dev", code: "TX-1011", phone: "+91 98000 10011", location: "Pune", skills: "react,typescript,charts", bio: "Ward board, reputation dashboard, inventory UI." },
+    { id: "seed_lena", name: "Lena Ortiz", title: "Operations Lead", role: "team_lead", avatar: "mist", email: "lena@lance.dev", code: "TX-1012", phone: "+91 98000 10012", location: "Bengaluru", skills: "ops,vendor,process", bio: "Keeps delivery, vendors and internal systems moving." },
+    { id: "seed_noah", name: "Noah Kim", title: "Marketing Associate", role: "employee", avatar: "pine", email: "noah@lance.dev", code: "TX-1013", phone: "+91 98000 10013", location: "Remote", skills: "content,campaigns,brand", bio: "Campaigns around restaurant SaaS and review automation." },
+    { id: "seed_ea", name: "Meera Iyer", title: "Executive Assistant", role: "executive_assistant", avatar: "mist", email: "meera@lance.dev", code: "TX-1015", phone: "+91 98000 10015", location: "Bengaluru", skills: "calendar,coordination,communications", bio: "Runs the Founder & CEO office — calendar, meetings, follow-through and visitor flow." },
   ];
 
   for (const p of people) {
@@ -98,7 +98,7 @@ export async function seedOrganization(
     title = ${"Founder & CEO"},
     username = ${"vides"},
     role = ${"ceo"},
-    bio = ${"Founder and CEO of TRONX. Sets company direction and owns the operating cadence."},
+    bio = ${"Founder and CEO of Lance. Sets company direction and owns the operating cadence."},
     skills = ${"leadership,product,operations"},
     location = ${"Bengaluru"},
     employment_type = ${"full_time"}
@@ -386,7 +386,7 @@ export async function seedOrganization(
   }
 
   await sql`insert into audit_logs (id, org_id, actor_id, action, target_type, target_id, summary, created_at) values
-    (${nid("aud")}, ${orgId}, ${ceoId}, ${"org.created"}, ${"organization"}, ${orgId}, ${"Created TRONX workspace"}, ${ago(40)}),
+    (${nid("aud")}, ${orgId}, ${ceoId}, ${"org.created"}, ${"organization"}, ${orgId}, ${"Created Lance workspace"}, ${ago(40)}),
     (${nid("aud")}, ${orgId}, ${ceoId}, ${"employee.enrolled"}, ${"profile"}, ${maya}, ${"Enrolled Maya Shah"}, ${ago(38)}),
     (${nid("aud")}, ${orgId}, ${ceoId}, ${"project.created"}, ${"project"}, ${hospital}, ${"Created Hospital Management Platform"}, ${ago(39)}),
     (${nid("aud")}, ${orgId}, ${maya}, ${"task.assigned"}, ${"task"}, ${"t_h_api"}, ${"Assigned Patient appointment API to Hemanth"}, ${ago(20)})`;
@@ -400,7 +400,7 @@ export async function seedOrganization(
 
 export async function ensureExecutiveAssistant(sql: Sql, orgId: string, ceoId: string): Promise<void> {
   const existing = await sql`select id from profiles where org_id = ${orgId} and (
-    role = ${"executive_assistant"} or id = ${"seed_ea"} or lower(coalesce(email,'')) = ${"meera@tronx.dev"}
+    role = ${"executive_assistant"} or id = ${"seed_ea"} or lower(coalesce(email,'')) = ${"meera@lance.dev"}
   ) limit 1`;
   if (existing[0]) {
     await sql`update profiles set
@@ -416,7 +416,7 @@ export async function ensureExecutiveAssistant(sql: Sql, orgId: string, ceoId: s
       id, org_id, email, work_email, display_name, title, role, avatar_key, last_seen_at,
       employee_code, phone, employment_type, location, skills, bio, joining_date, status, manager_id
     ) values (
-      ${id}, ${orgId}, ${"meera@tronx.dev"}, ${"meera@tronx.dev"}, ${"Meera Iyer"}, ${"Executive Assistant"},
+      ${id}, ${orgId}, ${"meera@lance.dev"}, ${"meera@lance.dev"}, ${"Meera Iyer"}, ${"Executive Assistant"},
       ${"executive_assistant"}, ${"mist"}, now(), ${"TX-1015"}, ${"+91 98000 10015"}, ${"full_time"},
       ${"Bengaluru"}, ${"calendar,coordination,communications"},
       ${"Runs the Founder & CEO office — calendar, meetings, follow-through and visitor flow."},
@@ -471,7 +471,7 @@ export async function ensureAgencyFounder(sql: Sql, orgId: string, ceoId: string
       ${id}, ${orgId}, ${FOUNDER.email}, ${FOUNDER.email}, ${FOUNDER.name}, ${FOUNDER.title},
       ${"founder"}, ${"ink"}, now(), ${FOUNDER.code}, ${FOUNDER.phone}, ${"full_time"},
       ${FOUNDER.location}, ${"strategy,partnerships,sales"},
-      ${"Agency founder seat. Signs in with tronx.agency@gmail.com — pipeline, money and the company."},
+      ${"Founder seat for Lance. Pipeline, people and the company."},
       now()::date, ${"active"}, ${ceoId}, ${FOUNDER.username}
     )`;
   } catch {

@@ -1,17 +1,16 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { Copy, Video } from "lucide-react";
-import { type ReactNode, useMemo, useState } from "react";
+import { type ReactNode, useState } from "react";
 import { toast } from "sonner";
 import { createMeeting, updateMeeting } from "@/lib/server/fns";
+import { GOOGLE_MEET_NEW, googleMeetHref } from "@/lib/meet";
 import { canStartMeeting, meetingScopesFor, type MeetingScope } from "@/lib/permissions";
 import { Button } from "./ui/button";
 import { Input, Label, Select } from "./ui/forms";
 import { Dialog, DialogContent, DialogTrigger } from "./ui/overlay";
 import { PersonAvatar } from "./ui/display";
 import { useWorkspace } from "./workspace";
-
-export const GOOGLE_MEET_NEW = "https://meet.google.com/new";
 
 const SCOPE_LABEL: Record<MeetingScope, string> = {
   company: "Everyone",
@@ -50,7 +49,9 @@ export function MeetDialog({
   const [internal, setInternal] = useState(false);
   const open = controlledOpen ?? internal;
   const setOpen = onOpenChange ?? setInternal;
-  const [scope, setScope] = useState<MeetingScope>(defaultScope && scopes.includes(defaultScope) ? defaultScope : scopes[0] ?? "direct");
+  const initialScope =
+    defaultScope && scopes.includes(defaultScope) ? defaultScope : scopes.includes("selected") ? "selected" : scopes[0] ?? "direct";
+  const [scope, setScope] = useState<MeetingScope>(initialScope);
   const [dept, setDept] = useState(departmentId ?? "");
   const [team, setTeam] = useState(teamId ?? "");
   const [project, setProject] = useState(projectId ?? "");
@@ -58,61 +59,88 @@ export function MeetDialog({
   const [step, setStep] = useState<"form" | "room">("form");
   const [meetingId, setMeetingId] = useState<string | null>(null);
   const [meetUrl, setMeetUrl] = useState("");
+  const [meetingTitle, setMeetingTitle] = useState(title ?? "");
+  const [when, setWhen] = useState("");
+  const [peopleQuery, setPeopleQuery] = useState("");
+  const [linkSaved, setLinkSaved] = useState(false);
   const navigate = useNavigate();
   const qc = useQueryClient();
 
   const create = useMutation({
-    mutationFn: (instant: boolean) =>
-      createMeeting({
+    mutationFn: () => {
+      const href = googleMeetHref(meetUrl);
+      if (!meetingTitle.trim()) throw new Error("Add a title");
+      if (meetUrl.trim() && !href) throw new Error("Paste a Google Meet link, like https://meet.google.com/abc-defg-hij");
+      const starts = when ? new Date(when) : null;
+      const future = Boolean(starts && !Number.isNaN(starts.getTime()) && starts.getTime() > Date.now() + 60_000);
+      return createMeeting({
         data: {
-          title: title?.trim() || undefined,
+          title: meetingTitle.trim(),
           scope,
           departmentId: scope === "department" ? dept || undefined : undefined,
           teamId: scope === "team" ? team || undefined : undefined,
           projectId: scope === "project" ? project || projectId : projectId,
           taskId,
-          profileIds: scope === "direct" || scope === "selected" ? (picked.length ? picked : profileIds) : profileIds,
-          instant,
+          profileIds: (scope === "direct" || scope === "selected" ? (picked.length ? picked : profileIds ?? []) : profileIds ?? []).filter((id) =>
+            members.some((person) => person.id === id),
+          ),
+          startsAt: future && starts ? starts.toISOString() : undefined,
+          meetUrl: href || undefined,
+          instant: !future,
         },
-      }),
-    onSuccess: async (res, instant) => {
+      });
+    },
+    onSuccess: async (res) => {
+      const href = googleMeetHref(meetUrl);
+      const future = Boolean(when && new Date(when).getTime() > Date.now() + 60_000);
       setMeetingId(res.id);
+      setLinkSaved(Boolean(href));
       setStep("room");
-      toast.success(instant ? "Meeting started" : "Meeting scheduled");
+      toast.success(future ? "Meeting scheduled" : "Meeting started");
       await qc.invalidateQueries({ queryKey: ["workspace"] });
       await qc.invalidateQueries({ queryKey: ["meetings"] });
       await qc.invalidateQueries({ queryKey: ["dashboard"] });
+      await qc.invalidateQueries({ queryKey: ["notifications"] });
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(e.message.includes("foreign key") ? "Couldn't add one of the people. Refresh and try again." : e.message),
   });
 
   const saveUrl = useMutation({
     mutationFn: (url: string) => updateMeeting({ data: { id: meetingId!, meetUrl: url } }),
-    onSuccess: () => toast.success("Meet link saved"),
+    onSuccess: () => {
+      setLinkSaved(true);
+      toast.success("Meet link saved");
+    },
     onError: (e: Error) => toast.error(e.message),
   });
 
-  const participants = useMemo(() => {
-    if (scope === "company") return members.filter((m) => m.status === "active");
-    if (scope === "department" && dept) return members.filter((m) => m.departmentId === dept);
-    if (scope === "team" && team) {
-      const t = teams.find((x) => x.id === team);
-      return members.filter((m) => t?.memberIds.includes(m.id));
+  const readyHref = googleMeetHref(meetUrl);
+
+  function copyMeet() {
+    const href = googleMeetHref(meetUrl);
+    if (!href) {
+      toast.error("Paste the Google Meet link first. Lance does not create one.");
+      return;
     }
-    if (profileIds?.length) return members.filter((m) => profileIds.includes(m.id) || m.id === me.id);
-    if (picked.length) return members.filter((m) => picked.includes(m.id) || m.id === me.id);
-    return [me];
-  }, [scope, dept, team, members, teams, profileIds, picked, me]);
+    void navigator.clipboard.writeText(href);
+    toast.success("Meet link copied");
+  }
+
+  function shareMeet(kind: "mail" | "whatsapp") {
+    const href = googleMeetHref(meetUrl);
+    if (!href) {
+      toast.error("Paste the Google Meet link before sharing it.");
+      return;
+    }
+    const subject = meetingTitle.trim() || title?.trim() || "Meeting";
+    if (kind === "mail") {
+      window.location.href = `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(href)}`;
+      return;
+    }
+    window.open(`https://wa.me/?text=${encodeURIComponent(`${subject}\n${href}`)}`, "_blank", "noopener");
+  }
 
   if (scopes.length === 0) return children ? <>{children}</> : null;
-
-  function copyLink() {
-    const href = meetingId ? `${window.location.origin}/meetings/${meetingId}` : "";
-    if (href) {
-      void navigator.clipboard.writeText(href);
-      toast.success("Meeting link copied");
-    }
-  }
 
   return (
     <Dialog
@@ -123,16 +151,28 @@ export function MeetDialog({
           setStep("form");
           setMeetingId(null);
           setMeetUrl("");
+          setWhen("");
+          setLinkSaved(false);
+          setPeopleQuery("");
         }
       }}
     >
       {children ? <DialogTrigger asChild>{children}</DialogTrigger> : null}
-      <DialogContent title={step === "room" ? "Join meeting" : "Start meeting"} className="w-[min(100%-1.5rem,32rem)]">
+      <DialogContent title={step === "room" ? "Join meeting" : "Start meeting"} className="max-h-[min(100%-2rem,40rem)] w-[min(100%-1.5rem,32rem)] overflow-y-auto">
         {step === "form" ? (
           <div className="mt-4 space-y-3">
             <p className="text-sm text-muted-foreground">
-              Creates a TRONX meeting room and opens Google Meet. Paste the real Meet URL so everyone joins the same call.
+              Lance saves the meeting. Google Meet creates the room. Open Meet, copy the address, and paste it here before you save.
             </p>
+            <div className="space-y-1.5">
+              <Label htmlFor="meet-title">Title</Label>
+              <Input id="meet-title" value={meetingTitle} onChange={(e) => setMeetingTitle(e.target.value)} placeholder="Client review" />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="meet-when">When</Label>
+              <Input id="meet-when" type="datetime-local" value={when} onChange={(e) => setWhen(e.target.value)} />
+              <p className="text-xs text-muted-foreground">Leave this empty to start now.</p>
+            </div>
             <div className="space-y-1.5">
               <Label htmlFor="scope">Who</Label>
               <Select
@@ -175,103 +215,179 @@ export function MeetDialog({
               </div>
             ) : null}
             {(scope === "direct" || scope === "selected") && !profileIds?.length ? (
-              <div className="space-y-1.5">
-                <Label>People</Label>
-                <select
-                  className="h-10 w-full rounded-lg border border-input bg-secondary px-3 text-sm"
-                  defaultValue=""
-                  onChange={(e) => {
-                    if (e.target.value && !picked.includes(e.target.value)) setPicked((p) => [...p, e.target.value]);
-                    e.target.value = "";
-                  }}
-                >
-                  <option value="">Add participant…</option>
-                  {members
-                    .filter((m) => m.id !== me.id && m.status === "active" && !picked.includes(m.id))
-                    .map((m) => (
-                      <option key={m.id} value={m.id}>
-                        {m.displayName}
-                      </option>
-                    ))}
-                </select>
-                <div className="flex flex-wrap gap-1.5">
-                  {picked.map((id) => {
-                    const p = members.find((m) => m.id === id);
-                    return (
-                      <button
-                        key={id}
-                        type="button"
-                        className="rounded-full border border-border px-2 py-0.5 text-xs"
-                        onClick={() => setPicked((list) => list.filter((x) => x !== id))}
-                      >
-                        {p?.displayName ?? id}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
+              <PeoplePicker
+                meId={me.id}
+                members={members}
+                picked={picked}
+                query={peopleQuery}
+                onQuery={setPeopleQuery}
+                onToggle={(id) =>
+                  setPicked((list) => (list.includes(id) ? list.filter((item) => item !== id) : [...list, id]))
+                }
+              />
             ) : null}
-            <div>
-              <p className="text-[11px] tracking-wide text-muted-foreground uppercase">Participants</p>
-              <div className="mt-2 flex -space-x-1.5">
-                {participants.slice(0, 8).map((p) => (
-                  <PersonAvatar key={p.id} person={p} size="sm" className="ring-2 ring-card" />
-                ))}
-              </div>
-              <p className="mt-2 text-xs text-muted-foreground">{participants.length} people</p>
+            <div className="space-y-1.5">
+              <Label htmlFor="meetUrl">Google Meet link</Label>
+              <Input
+                id="meetUrl"
+                value={meetUrl}
+                onChange={(e) => setMeetUrl(e.target.value)}
+                placeholder="https://meet.google.com/abc-defg-hij"
+              />
+              <button type="button" className="text-xs text-brand hover:underline" onClick={() => window.open(GOOGLE_MEET_NEW, "_blank", "noopener")}>
+                Open Google Meet to create the room
+              </button>
             </div>
             <div className="flex justify-end gap-2 pt-2">
-              <Button variant="secondary" onClick={() => create.mutate(false)} disabled={create.isPending || !canStartMeeting(me.role, scope)}>
-                Schedule
-              </Button>
-              <Button onClick={() => create.mutate(true)} disabled={create.isPending || !canStartMeeting(me.role, scope)}>
+              <Button onClick={() => create.mutate()} disabled={create.isPending || !canStartMeeting(me.role, scope)}>
                 <Video className="size-4" />
-                Start now
+                {when && new Date(when).getTime() > Date.now() + 60_000 ? "Schedule meeting" : "Start meeting"}
               </Button>
             </div>
           </div>
         ) : (
           <div className="mt-4 space-y-4">
             <p className="text-sm text-muted-foreground">
-              Google Meet cannot mint a unique room from TRONX yet — Calendar write access is not on this connector. Open a new Meet, then paste the URL so the team joins you.
+              {readyHref
+                ? "Everyone uses this Google Meet link. Join, copy, or send it."
+                : "This meeting has no Google Meet link yet. Open Meet, copy the address from the browser, and save it here."}
             </p>
+            {readyHref ? (
+              <a href={readyHref} target="_blank" rel="noreferrer" className="break-all text-sm text-brand hover:underline">
+                {readyHref}
+              </a>
+            ) : null}
             <div className="flex flex-wrap gap-2">
-              <Button onClick={() => window.open(GOOGLE_MEET_NEW, "_blank", "noopener")}>
+              <Button onClick={() => window.open(readyHref || GOOGLE_MEET_NEW, "_blank", "noopener")}>
                 <Video className="size-4" />
-                Join Google Meet
+                {readyHref ? "Join Meet" : "Open Google Meet"}
               </Button>
-              <Button variant="secondary" onClick={copyLink}>
+              <Button variant="secondary" onClick={copyMeet} disabled={!readyHref}>
                 <Copy className="size-4" />
-                Copy TRONX link
+                Copy Meet link
               </Button>
-              {meetingId ? (
-                <Button variant="ghost" onClick={() => void navigate({ to: "/meetings/$meetingId", params: { meetingId } })}>
-                  Open room
-                </Button>
-              ) : null}
+              <Button variant="secondary" onClick={() => shareMeet("mail")} disabled={!readyHref}>
+                Email
+              </Button>
+              <Button variant="secondary" onClick={() => shareMeet("whatsapp")} disabled={!readyHref}>
+                WhatsApp
+              </Button>
             </div>
+            {!linkSaved ? (
             <div className="space-y-1.5">
-              <Label htmlFor="meetUrl">Paste Meet URL</Label>
+              <Label htmlFor="meetUrl">Google Meet link</Label>
               <div className="flex gap-2">
                 <Input
                   id="meetUrl"
                   value={meetUrl}
                   onChange={(e) => setMeetUrl(e.target.value)}
-                  placeholder="https://meet.google.com/xxx-xxxx-xxx"
+                  placeholder="https://meet.google.com/abc-defg-hij"
                 />
                 <Button
                   variant="secondary"
-                  disabled={!meetUrl.trim() || !meetingId || saveUrl.isPending}
-                  onClick={() => saveUrl.mutate(meetUrl.trim())}
+                  disabled={!googleMeetHref(meetUrl) || !meetingId || saveUrl.isPending}
+                  onClick={() => {
+                    const href = googleMeetHref(meetUrl);
+                    if (!href) return;
+                    saveUrl.mutate(href);
+                  }}
                 >
-                  Save
+                  Save link
                 </Button>
               </div>
             </div>
+            ) : meetingId ? (
+              <Button variant="ghost" onClick={() => void navigate({ to: "/meetings/$meetingId", params: { meetingId } })}>
+                Open meeting
+              </Button>
+            ) : null}
           </div>
         )}
       </DialogContent>
     </Dialog>
+  );
+}
+
+function PeoplePicker({
+  meId,
+  members,
+  picked,
+  query,
+  onQuery,
+  onToggle,
+}: {
+  meId: string;
+  members: { id: string; displayName: string; email: string | null; status: string; avatarKey: string }[];
+  picked: string[];
+  query: string;
+  onQuery: (value: string) => void;
+  onToggle: (id: string) => void;
+}) {
+  const needle = query.trim().toLowerCase();
+  const people = members.filter((person) => {
+    if (person.id === meId || person.status !== "active") return false;
+    if (!needle) return true;
+    return person.displayName.toLowerCase().includes(needle) || (person.email ?? "").toLowerCase().includes(needle);
+  });
+  const selected = picked.map((id) => members.find((person) => person.id === id)).filter((person) => person != null);
+
+  return (
+    <div className="space-y-2">
+      <Label htmlFor="people-search">People</Label>
+      <Input id="people-search" value={query} onChange={(e) => onQuery(e.target.value)} placeholder="Search people…" />
+      {selected.length > 0 ? (
+        <div className="flex flex-wrap gap-1.5">
+          {selected.map((person) => (
+            <button
+              key={person.id}
+              type="button"
+              className="inline-flex items-center gap-1.5 rounded-full border border-border bg-secondary py-0.5 pr-2 pl-0.5 text-xs"
+              onClick={() => onToggle(person.id)}
+            >
+              <PersonAvatar person={person} size="sm" />
+              {person.displayName}
+              <span className="text-muted-foreground">×</span>
+            </button>
+          ))}
+        </div>
+      ) : (
+        <p className="text-xs text-muted-foreground">No one selected yet. You are the organizer.</p>
+      )}
+      <ul className="max-h-40 space-y-0.5 overflow-y-auto rounded-lg border border-border p-1">
+        {people.length === 0 ? (
+          <li className="px-2 py-3 text-xs text-muted-foreground">No matching people.</li>
+        ) : (
+          people.map((person) => {
+            const on = picked.includes(person.id);
+            return (
+              <li key={person.id}>
+                <button
+                  type="button"
+                  className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent"
+                  onClick={() => onToggle(person.id)}
+                  aria-pressed={on}
+                >
+                  <span
+                    className={
+                      "grid size-4 shrink-0 place-items-center rounded border text-[10px] " +
+                      (on ? "border-brand bg-brand text-primary-foreground" : "border-border")
+                    }
+                    aria-hidden="true"
+                  >
+                    {on ? "✓" : ""}
+                  </span>
+                  <PersonAvatar person={person} size="sm" />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate">{person.displayName}</span>
+                    {person.email ? <span className="block truncate text-[11px] text-muted-foreground">{person.email}</span> : null}
+                  </span>
+                </button>
+              </li>
+            );
+          })
+        )}
+      </ul>
+    </div>
   );
 }
 

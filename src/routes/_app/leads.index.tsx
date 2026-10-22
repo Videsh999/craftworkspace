@@ -189,11 +189,13 @@ function LeadBoard({ leads, canManage }: { leads: Lead[]; canManage: boolean }) 
   const [over, setOver] = useState<LeadStage | null>(null);
   const mut = useMutation({
     mutationFn: (data: { id: string; name: string; stage: LeadStage }) => updateLead({ data }),
-    onSuccess: async () => {
+    onSuccess: async (r) => {
+      if (r.issued) toast.success("Client opened. Welcome, thank-you and invoice issued.");
       await qc.invalidateQueries({ queryKey: ["leads"] });
       await qc.invalidateQueries({ queryKey: ["dashboard"] });
       await qc.invalidateQueries({ queryKey: ["workspace"] });
       await qc.invalidateQueries({ queryKey: ["finance"] });
+      await qc.invalidateQueries({ queryKey: ["clients"] });
     },
     onError: (e: Error) => toast.error(e.message),
   });

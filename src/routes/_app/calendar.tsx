@@ -1,22 +1,74 @@
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
-import { addDays, eachDayOfInterval, endOfMonth, endOfWeek, format, isSameMonth, startOfMonth, startOfWeek } from "date-fns";
-import { useMemo, useState } from "react";
+import { addDays, addMonths, eachDayOfInterval, endOfMonth, endOfWeek, format, isSameMonth, startOfMonth, startOfWeek, subMonths } from "date-fns";
+import { useMemo, useState, type DragEvent } from "react";
+import { toast } from "sonner";
 import { PageHeader, Surface } from "@/components/marks";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/display";
-import { listEvents } from "@/lib/server/fns";
+import { listEvents, rescheduleEvent, updateMeeting, updateTask } from "@/lib/server/fns";
 import { cn, dayKey } from "@/lib/utils";
 
 export const Route = createFileRoute("/_app/calendar")({ component: CalendarPage });
 
+type Item = { id: string; title: string; kind: "meeting" | "deadline" | "event"; href?: string; time?: string; movable: boolean };
+
+let dragged: Item | null = null;
+
+function droppedItem() {
+  const item = dragged;
+  dragged = null;
+  return item;
+}
+
+function placedOn(value: string) {
+  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
+  const parsed = new Date(value);
+  return Number.isNaN(parsed.getTime()) ? value.slice(0, 10) : dayKey(parsed);
+}
+
+function shiftToDay(iso: string, day: string) {
+  const start = new Date(iso);
+  const [year, month, date] = day.split("-").map(Number);
+  start.setFullYear(year, (month ?? 1) - 1, date);
+  return start.toISOString();
+}
+
 function CalendarPage() {
   const q = useQuery({ queryKey: ["events"], queryFn: () => listEvents() });
+  const qc = useQueryClient();
   const [cursor, setCursor] = useState(() => new Date());
-  const [mode, setMode] = useState<"month" | "week" | "day">("month");
+  const [selected, setSelected] = useState(() => new Date());
+  const [mode, setMode] = useState<"month" | "week" | "agenda">("month");
+  const [over, setOver] = useState<string | null>(null);
+  const move = useMutation({
+    mutationFn: async ({ item, day }: { item: Item; day: string }) => {
+      if (item.kind === "deadline") {
+        await updateTask({ data: { id: item.id, dueDate: day } });
+        return;
+      }
+      const meeting = q.data?.meetings.find((row) => row.id === item.id);
+      if (meeting) {
+        await updateMeeting({ data: { id: meeting.id, startsAt: shiftToDay(meeting.startsAt, day) } });
+        return;
+      }
+      const event = q.data?.events.find((row) => row.id === item.id);
+      if (!event) throw new Error("That item cannot be moved");
+      await rescheduleEvent({ data: { id: event.id, startsAt: shiftToDay(event.startsAt, day) } });
+    },
+    onSuccess: async () => {
+      toast.success("Schedule updated");
+      await qc.invalidateQueries({ queryKey: ["events"] });
+      await qc.invalidateQueries({ queryKey: ["meetings"] });
+      await qc.invalidateQueries({ queryKey: ["tasks"] });
+    },
+    onError: (error: Error) => toast.error(error.message),
+  });
 
   const days = useMemo(() => {
-    if (mode === "day") return [cursor];
+    if (mode === "agenda") {
+      return eachDayOfInterval({ start: startOfWeek(cursor, { weekStartsOn: 1 }), end: endOfWeek(cursor, { weekStartsOn: 1 }) });
+    }
     if (mode === "week") {
       return eachDayOfInterval({ start: startOfWeek(cursor, { weekStartsOn: 1 }), end: endOfWeek(cursor, { weekStartsOn: 1 }) });
     }
@@ -27,139 +79,246 @@ function CalendarPage() {
   }, [cursor, mode]);
 
   const itemsByDay = useMemo(() => {
-    const map = new Map<string, { title: string; href?: string; kind: string }[]>();
-    const push = (key: string, item: { title: string; href?: string; kind: string }) => {
+    const map = new Map<string, Item[]>();
+    const push = (key: string, item: Item) => {
       const list = map.get(key) ?? [];
+      if (list.some((row) => row.id === item.id)) return;
       list.push(item);
       map.set(key, list);
     };
-    for (const e of q.data?.events ?? []) {
-      push(e.startsAt.slice(0, 10), {
-        title: e.title,
-        kind: e.type === "meeting" || e.meetingId ? "meeting" : e.type,
-        href: e.meetingId ? `/meetings/${e.meetingId}` : e.projectId ? `/projects/${e.projectId}` : undefined,
+    const seenMeetings = new Set<string>();
+    for (const meeting of q.data?.meetings ?? []) {
+      seenMeetings.add(meeting.id);
+      push(dayKey(new Date(meeting.startsAt)), {
+        id: meeting.id,
+        title: meeting.title,
+        kind: "meeting",
+        href: `/meetings/${meeting.id}`,
+        time: format(new Date(meeting.startsAt), "HH:mm"),
+        movable: true,
       });
     }
-    for (const m of q.data?.meetings ?? []) {
-      push(m.startsAt.slice(0, 10), { title: m.title, kind: "meeting", href: `/meetings/${m.id}` });
+    for (const event of q.data?.events ?? []) {
+      if (event.meetingId && seenMeetings.has(event.meetingId)) continue;
+      const id = event.meetingId ?? event.id;
+      push(dayKey(new Date(event.startsAt)), {
+        id,
+        title: event.title,
+        kind: event.type === "meeting" || event.meetingId ? "meeting" : "event",
+        href: event.meetingId ? `/meetings/${event.meetingId}` : event.projectId ? `/projects/${event.projectId}` : undefined,
+        time: format(new Date(event.startsAt), "HH:mm"),
+        movable: true,
+      });
     }
-    for (const d of q.data?.deadlines ?? []) {
-      push(d.date, { title: d.title, kind: "deadline", href: `/tasks/${d.id}` });
+    for (const deadline of q.data?.deadlines ?? []) {
+      push(placedOn(String(deadline.date)), {
+        id: deadline.id,
+        title: deadline.title,
+        kind: "deadline",
+        href: `/tasks/${deadline.id}`,
+        movable: true,
+      });
+    }
+    for (const list of map.values()) {
+      list.sort((a, b) => (a.time ?? "99:99").localeCompare(b.time ?? "99:99"));
     }
     return map;
   }, [q.data]);
 
-  const todayMeetings = [
-    ...(q.data?.events ?? []).filter((e) => e.startsAt.slice(0, 10) === dayKey(new Date())),
-    ...(q.data?.meetings ?? []).filter((e) => e.startsAt.slice(0, 10) === dayKey(new Date())),
-  ];
+  const selectedItems = itemsByDay.get(dayKey(selected)) ?? [];
+  const heading = mode === "month" ? format(cursor, "MMMM yyyy") : `Week of ${format(startOfWeek(cursor, { weekStartsOn: 1 }), "d MMM")}`;
+
+  function beginDrag(event: DragEvent, item: Item) {
+    dragged = item;
+    event.dataTransfer.setData("text/plain", item.id);
+    event.dataTransfer.effectAllowed = "move";
+    event.stopPropagation();
+  }
+
+  function shift(dir: -1 | 1) {
+    if (mode === "month") setCursor(dir < 0 ? subMonths(cursor, 1) : addMonths(cursor, 1));
+    else setCursor(addDays(cursor, dir * 7));
+  }
 
   return (
     <div className="space-y-6">
       <PageHeader
         eyebrow="Schedule"
         title="Calendar"
-        description="Tasks, milestones and meetings on one grid."
+        description="Drag a meeting or a due date onto another day. The time stays the same."
         actions={
-          <div className="flex gap-2">
-            <Button size="sm" variant="secondary" onClick={() => setCursor(addDays(cursor, mode === "month" ? -30 : mode === "week" ? -7 : -1))}>
-              Prev
+          <div className="flex flex-wrap gap-2">
+            <Button size="sm" variant="secondary" onClick={() => shift(-1)}>
+              Previous
             </Button>
-            <Button size="sm" variant="ghost" onClick={() => setCursor(new Date())}>
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => {
+                const now = new Date();
+                setCursor(now);
+                setSelected(now);
+              }}
+            >
               Today
             </Button>
-            <Button size="sm" variant="secondary" onClick={() => setCursor(addDays(cursor, mode === "month" ? 30 : mode === "week" ? 7 : 1))}>
+            <Button size="sm" variant="secondary" onClick={() => shift(1)}>
               Next
             </Button>
-            <Button size="sm" variant={mode === "month" ? "default" : "secondary"} onClick={() => setMode("month")}>
-              Month
-            </Button>
-            <Button size="sm" variant={mode === "week" ? "default" : "secondary"} onClick={() => setMode("week")}>
-              Week
-            </Button>
-            <Button size="sm" variant={mode === "day" ? "default" : "secondary"} onClick={() => setMode("day")}>
-              Day
-            </Button>
+            {(["month", "week", "agenda"] as const).map((value) => (
+              <Button key={value} size="sm" variant={mode === value ? "default" : "secondary"} onClick={() => setMode(value)}>
+                {value === "month" ? "Month" : value === "week" ? "Week" : "Agenda"}
+              </Button>
+            ))}
           </div>
         }
       />
       {q.isPending ? (
         <Skeleton className="h-96" />
-      ) : (
+      ) : mode === "month" ? (
         <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_18rem]">
           <Surface className="p-3">
-            <p className="px-2 pb-3 font-display text-sm font-semibold">{format(cursor, "MMMM yyyy")}</p>
+            <p className="px-2 pb-3 text-sm font-medium">{heading}</p>
             <div className="grid grid-cols-7 gap-1 text-center text-[11px] text-muted-foreground">
-              {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((d) => (
-                <div key={d} className="py-1">
-                  {d}
+              {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((day) => (
+                <div key={day} className="py-1">
+                  {day}
                 </div>
               ))}
             </div>
             <div className="grid grid-cols-7 gap-1">
-              {days.map((d) => {
-                const key = dayKey(d);
+              {days.map((day) => {
+                const key = dayKey(day);
                 const items = itemsByDay.get(key) ?? [];
                 const isToday = key === dayKey(new Date());
+                const isSelected = key === dayKey(selected);
                 return (
-                  <button
-                    type="button"
+                  <div
                     key={key}
-                    onClick={() => {
-                      setCursor(d);
-                      setMode("day");
+                    onClick={() => setSelected(day)}
+                    onDragOver={(event) => {
+                      event.preventDefault();
+                      setOver(key);
+                    }}
+                    onDragLeave={() => setOver((current) => (current === key ? null : current))}
+                    onDrop={(event) => {
+                      event.preventDefault();
+                      setOver(null);
+                      const item = droppedItem();
+                      if (!item || items.some((row) => row.id === item.id)) return;
+                      move.mutate({ item, day: key });
                     }}
                     className={cn(
-                      "min-h-20 rounded-xl border border-transparent p-1.5 text-left",
-                      !isSameMonth(d, cursor) && mode === "month" && "opacity-40",
-                      isToday && "border-brand/40 bg-brand/10",
+                      "min-h-24 rounded-xl border border-transparent p-1.5 text-left hover:bg-accent/40",
+                      !isSameMonth(day, cursor) && "opacity-40",
+                      isToday && "border-brand/40",
+                      isSelected && "bg-accent",
+                      over === key && "border-brand",
                     )}
                   >
-                    <span className="text-xs tabular-nums">{format(d, "d")}</span>
+                    <span className="text-xs tabular-nums">{format(day, "d")}</span>
                     <div className="mt-1 space-y-1">
-                      {items.slice(0, 3).map((it, i) =>
-                        it.href ? (
-                          <a key={i} href={it.href} className="block truncate rounded bg-accent px-1 text-[10px]" onClick={(e) => e.stopPropagation()}>
-                            {it.title}
-                          </a>
-                        ) : (
-                          <p key={i} className="truncate rounded bg-accent px-1 text-[10px]">
-                            {it.title}
-                          </p>
-                        ),
-                      )}
+                      {items.slice(0, 3).map((item) => (
+                        <p
+                          key={item.id}
+                          draggable={item.movable}
+                          onDragStart={(event) => beginDrag(event, item)}
+                          className={cn("truncate text-[10px] text-muted-foreground", item.movable && "cursor-grab")}
+                        >
+                          <span className={item.kind === "deadline" ? "text-danger" : "text-foreground"}>{item.kind === "deadline" ? "Due" : item.time}</span>{" "}
+                          {item.title}
+                        </p>
+                      ))}
+                      {items.length > 3 ? <p className="text-[10px] text-muted-foreground">+{items.length - 3}</p> : null}
                     </div>
-                  </button>
+                  </div>
                 );
               })}
             </div>
           </Surface>
-          <Surface className="p-4">
-            <h2 className="font-display text-sm font-semibold">Today</h2>
-            <ul className="mt-3 space-y-3">
-              {todayMeetings.length === 0 ? (
-                <li className="text-sm text-muted-foreground">No meetings on the calendar.</li>
-              ) : (
-                todayMeetings.map((e) => (
-                  <li key={e.id} className="text-sm">
-                    {"meetingId" in e && e.meetingId ? (
-                      <a href={`/meetings/${e.meetingId}`} className="hover:underline">{e.title}</a>
-                    ) : "scope" in e ? (
-                      <a href={`/meetings/${e.id}`} className="hover:underline">{e.title}</a>
-                    ) : (
-                      <p>{e.title}</p>
-                    )}
-                    <p className="text-xs text-muted-foreground">
-                      {format(new Date(e.startsAt), "HH:mm")}
-                      {"endsAt" in e && e.endsAt ? ` – ${format(new Date(e.endsAt), "HH:mm")}` : ""}
-                    </p>
-                  </li>
-                ))
-              )}
-            </ul>
-          </Surface>
+          <DayList
+            day={selected}
+            items={selectedItems}
+            over={over === dayKey(selected)}
+            onDragOver={() => setOver(dayKey(selected))}
+            onDrop={(item) => move.mutate({ item, day: dayKey(selected) })}
+          />
+        </div>
+      ) : (
+        <div className="space-y-3">
+          <p className="text-sm font-medium">{heading}</p>
+          {days.map((day) => (
+            <DayList
+              key={dayKey(day)}
+              day={day}
+              items={itemsByDay.get(dayKey(day)) ?? []}
+              over={over === dayKey(day)}
+              onDragOver={() => setOver(dayKey(day))}
+              onDrop={(item) => move.mutate({ item, day: dayKey(day) })}
+            />
+          ))}
         </div>
       )}
     </div>
+  );
+}
+
+function DayList({
+  day,
+  items,
+  over,
+  onDragOver,
+  onDrop,
+}: {
+  day: Date;
+  items: Item[];
+  over?: boolean;
+  onDragOver?: () => void;
+  onDrop?: (item: Item) => void;
+}) {
+  return (
+    <Surface
+      className={cn("p-4", over && "border-brand")}
+      onDragOver={(event) => {
+        event.preventDefault();
+        onDragOver?.();
+      }}
+      onDrop={(event) => {
+        event.preventDefault();
+        const item = droppedItem();
+        if (!item || !onDrop || items.some((row) => row.id === item.id)) return;
+        onDrop(item);
+      }}
+    >
+      <h2 className="text-sm font-medium">{format(day, "EEEE d MMMM")}</h2>
+      {items.length === 0 ? (
+        <p className="mt-3 text-sm text-muted-foreground">Nothing scheduled. Drop a meeting or a due date here.</p>
+      ) : (
+        <ul className="mt-3 space-y-3">
+          {items.map((item) => (
+            <li
+              key={item.id}
+              draggable={item.movable}
+              onDragStart={(event) => {
+                dragged = item;
+                event.dataTransfer.setData("text/plain", item.id);
+                event.dataTransfer.effectAllowed = "move";
+                event.stopPropagation();
+              }}
+              className={cn("text-sm", item.movable && "cursor-grab")}
+            >
+              <p className="text-xs text-muted-foreground">{item.kind === "deadline" ? "Due" : item.kind === "meeting" ? `Meeting${item.time ? ` · ${item.time}` : ""}` : item.time ?? "Event"}</p>
+              {item.href ? (
+                <a href={item.href} draggable={false} className="hover:underline">
+                  {item.title}
+                </a>
+              ) : (
+                <p>{item.title}</p>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+    </Surface>
   );
 }

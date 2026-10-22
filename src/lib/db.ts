@@ -137,6 +137,8 @@ async function createPgliteSql(): Promise<Sql> {
   // passes serialized on a global chain so concurrent callers never
   // double-apply.
   const migrate = async (): Promise<void> => {
+    // Glob is resolved when this module loads, including newly added SQL files.
+    // 0010 adds client_work.note so progress updates can carry a short note.
     const migrations = import.meta.glob("/migrations/*.sql", {
       query: "?raw",
       import: "default",

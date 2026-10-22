@@ -1,8 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { createFileRoute, Navigate } from "@tanstack/react-router";
+import { createFileRoute, Link, Navigate } from "@tanstack/react-router";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
-import { EnrollEmployeeDialog } from "@/components/enroll-employee";
 import { PageHeader, Surface } from "@/components/marks";
 import { Button } from "@/components/ui/button";
 import { PersonAvatar } from "@/components/ui/display";
@@ -19,7 +18,6 @@ import {
 import { ALL_PERMS, PERM_LABEL, assignableRoles, canModifyPerson, hasPerm } from "@/lib/permissions";
 import { ROLE_LABEL } from "@/lib/types";
 import { relativeTime } from "@/lib/utils";
-import { Link } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/_app/admin")({ component: AdminPage });
 
@@ -63,9 +61,9 @@ function AdminPage() {
         description="People, departments, teams and the audit trail. Enrollment is limited to CEO, directors, the executive assistant and managers. Founder and EA enrollments open a first-week desk automatically."
         actions={
           hasPerm(me.role, "employee.create") ? (
-            <EnrollEmployeeDialog>
-              <Button size="sm">Enroll employee</Button>
-            </EnrollEmployeeDialog>
+            <Link to="/employees/new" search={{ department: "", role: "" }}>
+              <Button size="sm">Add employee</Button>
+            </Link>
           ) : null
         }
       />

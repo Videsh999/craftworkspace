@@ -10,10 +10,11 @@ import { PreviewHostBridge } from "@/components/preview-host-bridge";
 import { ThemeProvider, THEME_BOOT_SCRIPT, ThemedToaster } from "@/components/theme";
 import { TooltipProvider } from "@/components/ui/display";
 import { AuthProvider } from "@/lib/auth/provider";
+import { CHUNK_BOOT_SCRIPT } from "@/lib/error-component";
 import { createServerFn } from "@tanstack/react-start";
 import appCss from "../styles.css?url";
 
-const APP_NAME = "TRONX Workspace";
+const APP_NAME = "Lance Workspace";
 
 const fetchSessionUser = createServerFn({ method: "GET" }).handler(async () => {
   const { getSessionUser } = await import("@/lib/auth/verify.server");
@@ -28,10 +29,10 @@ export const Route = createRootRoute({
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: APP_NAME },
-      { name: "theme-color", content: "#0a0a0c" },
+      { name: "theme-color", content: "#12110f" },
       {
         name: "description",
-        content: "TRONX Workspace — the internal operating system for people, projects, meetings and work.",
+        content: "Lance Workspace — the internal operating system for people, clients, projects and work.",
       },
     ],
     links: [
@@ -63,6 +64,7 @@ function RootDocument() {
     <html lang="en" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: CHUNK_BOOT_SCRIPT }} />
         <HeadContent />
       </head>
       <body className="min-h-dvh bg-background text-foreground antialiased">

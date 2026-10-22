@@ -1,4 +1,4 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { type FormEvent, useState } from "react";
 import { toast } from "sonner";
@@ -9,7 +9,7 @@ import { PersonAvatar } from "@/components/ui/display";
 import { Input, Label, Select, Textarea } from "@/components/ui/forms";
 import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/overlay";
 import { useWorkspace } from "@/components/workspace";
-import { addTeamMember, createDepartment, createTeam } from "@/lib/server/fns";
+import { addTeamMember, createDepartment, createTeam, getAnalytics } from "@/lib/server/fns";
 import { hasPerm } from "@/lib/permissions";
 import { ROLE_LABEL } from "@/lib/types";
 
@@ -21,6 +21,9 @@ function TeamsPage() {
   const canDept = hasPerm(me.role, "department.create");
   const canTeam = hasPerm(me.role, "team.create");
   const canManage = hasPerm(me.role, "team.manage");
+  const canScore = hasPerm(me.role, "analytics.team") || hasPerm(me.role, "analytics.company");
+  const scores = useQuery({ queryKey: ["analytics"], queryFn: () => getAnalytics(), enabled: canScore });
+  const byId = new Map((scores.data?.workload ?? []).map((row) => [row.id, row]));
   const add = useMutation({
     mutationFn: (data: { teamId: string; profileId: string }) => addTeamMember({ data }),
     onSuccess: async () => {
@@ -70,7 +73,10 @@ function TeamsPage() {
             const available = members.filter((m) => m.status === "active" && !t.memberIds.includes(m.id));
             return (
               <Surface key={t.id} className="p-5">
-                <p className="font-display text-lg font-semibold">{t.name}</p>
+                <div className="flex items-start justify-between gap-3">
+                  <p className="font-display text-lg font-semibold">{t.name}</p>
+                  {canScore ? <TeamScore members={t.memberIds.map((id) => byId.get(id))} /> : null}
+                </div>
                 <p className="mt-1 text-sm text-muted-foreground">{t.description}</p>
                 <p className="mt-3 text-xs text-muted-foreground">
                   {dept?.name ?? "No department"}
@@ -83,10 +89,11 @@ function TeamsPage() {
                     return (
                       <Link key={id} to="/employees/$employeeId" params={{ employeeId: id }} className="flex items-center gap-2">
                         <PersonAvatar person={p} size="sm" />
-                        <div className="min-w-0">
+                        <div className="min-w-0 flex-1">
                           <p className="truncate text-sm">{p.displayName}</p>
                           <p className="text-xs text-muted-foreground">{p.title}</p>
                         </div>
+                        {canScore ? <ScoreText score={byId.get(id)?.score ?? null} /> : null}
                       </Link>
                     );
                   })}
@@ -124,6 +131,7 @@ function TeamsPage() {
               <th className="px-4 py-3 font-medium">Title</th>
               <th className="px-4 py-3 font-medium">Role</th>
               <th className="px-4 py-3 font-medium">Department</th>
+              {canScore ? <th className="px-4 py-3 font-medium">Score</th> : null}
             </tr>
           </thead>
           <tbody>
@@ -140,6 +148,11 @@ function TeamsPage() {
                 <td className="px-4 py-3 text-muted-foreground">
                   {departments.find((d) => d.id === m.departmentId)?.name ?? "—"}
                 </td>
+                {canScore ? (
+                  <td className="px-4 py-3">
+                    <ScoreText score={byId.get(m.id)?.score ?? null} />
+                  </td>
+                ) : null}
               </tr>
             ))}
           </tbody>
@@ -147,6 +160,33 @@ function TeamsPage() {
       </Surface>
     </div>
   );
+}
+
+function scoreBand(score: number) {
+  if (score >= 80) return "Steady";
+  if (score >= 50) return "Needs attention";
+  return "Piling up";
+}
+
+function ScoreText({ score }: { score: number | null }) {
+  if (score === null) return <span className="text-xs text-muted-foreground">—</span>;
+  return (
+    <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
+      {score} · {scoreBand(score)}
+    </span>
+  );
+}
+
+function TeamScore({ members }: { members: ({ weight: number; lateWeight: number; blockedWeight: number } | undefined)[] }) {
+  const rows = members.filter((row): row is { weight: number; lateWeight: number; blockedWeight: number } => Boolean(row));
+  const weight = rows.reduce((sum, row) => sum + row.weight, 0);
+  const late = rows.reduce((sum, row) => sum + row.lateWeight, 0);
+  const stuck = rows.reduce((sum, row) => sum + row.blockedWeight, 0);
+  if (weight === 0) return <span className="text-xs text-muted-foreground">No open work</span>;
+  const onTime = Math.round(((weight - late) / weight) * 100);
+  const clear = Math.round(((weight - stuck) / weight) * 100);
+  const score = Math.round(onTime * 0.7 + clear * 0.3);
+  return <ScoreText score={score} />;
 }
 
 function CreateDepartmentDialog() {

@@ -363,6 +363,10 @@ export function isExecOffice(role: Role): boolean {
   return role === "ceo" || role === "founder" || role === "executive_assistant";
 }
 
+export function canAutomate(role: Role): boolean {
+  return isExecOffice(role) || role === "manager";
+}
+
 export function canStartMeeting(role: Role, scope: MeetingScope): boolean {
   if (scope === "selected") return ROLE_RANK[role] >= ROLE_RANK.team_lead;
   const map: Record<Exclude<MeetingScope, "selected">, PermKey> = {
@@ -417,11 +421,11 @@ export function portalEyebrow(role: Role): string {
 const EMPLOYEE_TRANSITIONS: Record<TaskStatus, TaskStatus[]> = {
   backlog: ["todo", "in_progress"],
   todo: ["in_progress", "blocked", "backlog"],
-  in_progress: ["in_review", "blocked", "todo"],
-  in_review: ["in_progress"],
-  changes_requested: ["in_progress", "in_review"],
+  in_progress: ["in_review", "completed", "blocked", "todo"],
+  in_review: ["in_progress", "completed"],
+  changes_requested: ["in_progress", "in_review", "completed"],
   blocked: ["in_progress", "todo"],
-  completed: [],
+  completed: ["in_progress"],
 };
 
 export function allowedTaskStatuses(role: Role, current: TaskStatus): TaskStatus[] {

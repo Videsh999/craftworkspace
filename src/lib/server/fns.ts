@@ -36,6 +36,8 @@ import {
   TASK_SELECT,
 } from "./map";
 import { ensureCommercialSeed, commercialBrief, countOverdueFollowUps } from "./commercial";
+import { ensureClientDesk } from "./clients";
+import { ensureAutomationSeed, sweepFollowUps } from "./automations";
 import { mapMeeting } from "./meetings";
 import { countOpenOnboardings, ensureOpenOnboardings, listOpenOnboardingSummaries, markWorkspaceLogin } from "./onboarding";
 
@@ -43,6 +45,8 @@ export * from "./people";
 export * from "./meetings";
 export * from "./onboarding";
 export * from "./commercial";
+export * from "./clients";
+export * from "./automations";
 
 
 export const getWorkspace = createServerFn({ method: "GET" })
@@ -52,6 +56,9 @@ export const getWorkspace = createServerFn({ method: "GET" })
     await ensureOpenOnboardings(sql, org.id, me.id);
     await markWorkspaceLogin(sql, org.id, me.id);
     await ensureCommercialSeed(sql, org.id, me.id);
+    await ensureClientDesk(sql, org.id, me.id);
+    await ensureAutomationSeed(sql, org.id, me.id);
+    await sweepFollowUps(sql, org.id, me.id);
     const members = (await sql`select * from profiles where org_id = ${org.id} order by display_name`).map(mapProfile);
     const teamsRaw = await sql`select * from teams where org_id = ${org.id} order by name`;
     const tm = await sql<{ team_id: string; profile_id: string }>`select team_id, profile_id from team_members tm join teams t on t.id = tm.team_id where t.org_id = ${org.id}`;
@@ -108,6 +115,7 @@ export const getDashboard = createServerFn({ method: "GET" })
   .handler(async ({ context }): Promise<DashboardPayload> => {
     const { sql, me, org } = await ensureActor(context.userId);
     await ensureCommercialSeed(sql, org.id, me.id);
+    await ensureClientDesk(sql, org.id, me.id);
     const today = new Date().toISOString().slice(0, 10);
     const weekAgo = new Date(Date.now() - 7 * 86400000).toISOString();
     const visible = await visibleProfileIds(sql, org.id, me);
@@ -165,6 +173,25 @@ export const getDashboard = createServerFn({ method: "GET" })
 
     const recentActivity = (await sql`select * from activity_logs where org_id = ${org.id} order by created_at desc limit 10`).map(mapActivity);
 
+    const twoWeeksAgo = new Date(Date.now() - 14 * 86400000).toISOString();
+    const movementThis = await sql.query<{ c: number }>(
+      `select count(*)::int as c from tasks where org_id = $1 and parent_id is null and status = 'completed' and updated_at >= $2${visible ? " and assignee_id = any($3::text[])" : ""}`,
+      visible ? [org.id, weekAgo, visible] : [org.id, weekAgo],
+    );
+    const movementLast = await sql.query<{ c: number }>(
+      `select count(*)::int as c from tasks where org_id = $1 and parent_id is null and status = 'completed' and updated_at >= $2 and updated_at < $3${visible ? " and assignee_id = any($4::text[])" : ""}`,
+      visible ? [org.id, twoWeeksAgo, weekAgo, visible] : [org.id, twoWeeksAgo, weekAgo],
+    );
+    const blockedRows = await sql.query<{ id: string; title: string; blocked_reason: string; updated_at: string; assignee_id: string | null; blocked_at: string | null }>(
+      `select t.id, t.title, t.blocked_reason, t.updated_at, t.assignee_id,
+        (select max(a.created_at) from activity_logs a where a.entity_type = 'task' and a.entity_id = t.id and a.action = 'blocked') as blocked_at
+       from tasks t
+       where t.org_id = $1 and t.parent_id is null and (t.blocked = true or t.status = 'blocked')${visible ? " and t.assignee_id = any($2::text[])" : ""}
+       order by coalesce((select max(a.created_at) from activity_logs a where a.entity_type = 'task' and a.entity_id = t.id and a.action = 'blocked'), t.updated_at) asc
+       limit 6`,
+      visible ? [org.id, visible] : [org.id],
+    );
+
     const workloadRows = await sql<{ profile_id: string; name: string; active: number; completed: number; overdue: number }>`
       select p.id as profile_id, p.display_name as name,
         (select count(*)::int from tasks t where t.assignee_id = p.id and t.parent_id is null and t.status not in ('completed','backlog')) as active,
@@ -172,7 +199,15 @@ export const getDashboard = createServerFn({ method: "GET" })
         (select count(*)::int from tasks t where t.assignee_id = p.id and t.parent_id is null and t.status != 'completed' and t.due_date is not null and t.due_date < ${today}) as overdue
       from profiles p where p.org_id = ${org.id} and p.status = 'active' order by active desc, name`;
 
-    const upcomingTasks = await sql<{ id: string; title: string; due_date: string }>`
+    const upcomingTasks = visible
+      ? await sql.query<{ id: string; title: string; due_date: string }>(
+          `select id, title, due_date from tasks
+           where org_id = $1 and parent_id is null and assignee_id = any($2::text[])
+             and due_date is not null and due_date >= $3 and status != 'completed'
+           order by due_date limit 6`,
+          [org.id, visible, today],
+        )
+      : await sql<{ id: string; title: string; due_date: string }>`
       select id, title, due_date from tasks
       where org_id = ${org.id} and parent_id is null and due_date is not null and due_date >= ${today} and status != 'completed'
       order by due_date limit 6`;
@@ -273,6 +308,17 @@ export const getDashboard = createServerFn({ method: "GET" })
       todayTasks,
       overdueTasks,
       recentActivity,
+      movement: {
+        thisWeek: movementThis[0]?.c ?? 0,
+        lastWeek: movementLast[0]?.c ?? 0,
+      },
+      blockedWork: blockedRows.map((row) => ({
+        id: String(row.id),
+        title: String(row.title),
+        reason: String(row.blocked_reason ?? ""),
+        since: row.blocked_at ? new Date(row.blocked_at).toISOString() : new Date(row.updated_at).toISOString(),
+        assigneeId: row.assignee_id ? String(row.assignee_id) : null,
+      })),
       workload: workloadRows
         .filter((w) => !visible || visible.includes(w.profile_id))
         .map((w) => ({
@@ -284,7 +330,7 @@ export const getDashboard = createServerFn({ method: "GET" })
       })),
       upcoming: [
         ...upcomingTasks.map((t) => ({ id: t.id, title: t.title, dueDate: String(t.due_date), type: "task" as const, href: `/tasks/${t.id}` })),
-        ...upcomingMs.map((t) => ({ id: t.id, title: t.title, dueDate: String(t.due_date), type: "milestone" as const })),
+        ...(visible ? [] : upcomingMs.map((t) => ({ id: t.id, title: t.title, dueDate: String(t.due_date), type: "milestone" as const }))),
         ...meetingsToday.map((m) => ({
           id: m.id,
           title: m.title,
@@ -313,7 +359,9 @@ export const getDashboard = createServerFn({ method: "GET" })
 const PROJECT_SELECT = `
   p.*,
   (select count(*)::int from tasks t where t.project_id = p.id and t.parent_id is null) as task_total,
-  (select count(*)::int from tasks t where t.project_id = p.id and t.parent_id is null and t.status = 'completed') as task_done
+  (select count(*)::int from tasks t where t.project_id = p.id and t.parent_id is null and t.status = 'completed') as task_done,
+  (select count(*)::int from tasks t where t.project_id = p.id and t.parent_id is null and t.status != 'completed' and t.due_date is not null and t.due_date < current_date) as task_overdue,
+  (select count(*)::int from tasks t where t.project_id = p.id and t.parent_id is null and (t.blocked = true or t.status = 'blocked')) as task_blocked
 `;
 
 export const listProjects = createServerFn({ method: "GET" })
@@ -351,7 +399,8 @@ export const getProject = createServerFn({ method: "GET" })
   .validator((id: string) => id)
   .middleware([authMiddleware])
   .handler(async ({ context, data: id }) => {
-    const { sql, org } = await ensureActor(context.userId);
+    const { sql, me, org } = await ensureActor(context.userId);
+    await ensureClientDesk(sql, org.id, me.id);
     const rows = await sql.query(`select ${PROJECT_SELECT} from projects p where p.id = $1 and p.org_id = $2`, [id, org.id]);
     if (!rows[0]) return null;
     const memberRows = await sql<{ profile_id: string; role: string }>`select profile_id, role from project_members where project_id = ${id}`;
@@ -366,12 +415,27 @@ export const getProject = createServerFn({ method: "GET" })
       memberRows.map((m) => m.profile_id),
       memberRoles,
     );
+    const client = project.clientId
+      ? (
+          await sql<{ id: string; name: string; company: string }>`
+            select id, name, company from clients where id = ${project.clientId} and org_id = ${org.id}
+          `
+        )[0] ?? null
+      : null;
     const tasks = (await sql.query(`select ${TASK_SELECT} from tasks t where t.project_id = $1 and t.parent_id is null order by t.created_at`, [id])).map(mapTask);
     const milestones = (await sql`select * from milestones where project_id = ${id} order by due_date nulls last`).map(mapMilestone);
     const files = (await sql`select * from attachments where project_id = ${id} order by created_at desc`).map(mapAttachment);
     const activity = (await sql`select * from activity_logs where org_id = ${org.id} and entity_id = ${id} order by created_at desc limit 20`).map(mapActivity);
     const channel = (await sql`select * from channels where project_id = ${id} limit 1`)[0];
-    return { project, tasks, milestones, files, activity, channelId: channel ? String(channel.id) : null };
+    return {
+      project,
+      client: client ? { id: String(client.id), name: String(client.name), company: String(client.company) } : null,
+      tasks,
+      milestones,
+      files,
+      activity,
+      channelId: channel ? String(channel.id) : null,
+    };
   });
 
 export const createProject = createServerFn({ method: "POST" })
@@ -536,6 +600,7 @@ export const updateTask = createServerFn({ method: "POST" })
     blockedReason?: string;
     tags?: string;
     estimatedMinutes?: number;
+    note?: string;
   }) => data)
   .middleware([authMiddleware])
   .handler(async ({ context, data }) => {
@@ -550,8 +615,9 @@ export const updateTask = createServerFn({ method: "POST" })
     }
     if (data.status && data.status !== current.status) {
       const fromStatus = String(current.status) as TaskStatus;
-      if (data.status === "completed" && !canManageWork(me.role)) {
-        throw new Error("Only a team lead or manager can approve work as completed");
+      const owns = current.assignee_id === me.id;
+      if (data.status === "completed" && !canManageWork(me.role) && !owns) {
+        throw new Error("Only the person doing the work, or a manager, can mark it done");
       }
       if (data.status === "changes_requested" && !canManageWork(me.role)) {
         throw new Error("Only a team lead or manager can request changes");
@@ -560,6 +626,9 @@ export const updateTask = createServerFn({ method: "POST" })
         throw new Error("That status change is not allowed");
       }
     }
+    let blocked = data.blocked ?? Boolean(current.blocked);
+    if (data.status === "blocked") blocked = true;
+    else if (data.status && data.status !== current.status) blocked = false;
     const next = {
       title: data.title ?? String(current.title),
       description: data.description ?? String(current.description),
@@ -567,7 +636,7 @@ export const updateTask = createServerFn({ method: "POST" })
       priority: data.priority ?? String(current.priority),
       assigneeId: data.assigneeId === undefined ? (current.assignee_id as string | null) : data.assigneeId,
       dueDate: data.dueDate === undefined ? current.due_date : data.dueDate,
-      blocked: data.blocked ?? Boolean(current.blocked),
+      blocked,
       blockedReason: data.blockedReason ?? String(current.blocked_reason ?? ""),
       tags: data.tags ?? String(current.tags ?? ""),
       estimatedMinutes: data.estimatedMinutes ?? Number(current.estimated_minutes ?? 0),
@@ -593,6 +662,40 @@ export const updateTask = createServerFn({ method: "POST" })
           }
         }
       }
+      if (data.status === "blocked") {
+        await writeActivity(
+          sql,
+          org.id,
+          me.id,
+          "task",
+          data.id,
+          "blocked",
+          `Marked ${next.title} as blocked${next.blockedReason ? `: ${next.blockedReason}` : ""}`,
+        );
+        const assignee = current.assignee_id
+          ? await sql`select manager_id, team_lead_id from profiles where id = ${current.assignee_id as string}`
+          : [];
+        const targets = new Set<string>();
+        if (current.creator_id) targets.add(String(current.creator_id));
+        if (assignee[0]?.manager_id) targets.add(String(assignee[0].manager_id));
+        if (assignee[0]?.team_lead_id) targets.add(String(assignee[0].team_lead_id));
+        const reason = next.blockedReason ? next.blockedReason : "No reason recorded";
+        for (const id of targets) {
+          if (id !== me.id) {
+            await notify(sql, org.id, id, "blocked", `${me.displayName} is blocked`, `${next.title}: ${reason}`, `/tasks/${data.id}`);
+          }
+        }
+      }
+      if (data.status === "completed" && current.assignee_id === me.id) {
+        const lead = await sql`select manager_id, team_lead_id from profiles where id = ${me.id}`;
+        const targets = new Set<string>();
+        if (current.creator_id) targets.add(String(current.creator_id));
+        if (lead[0]?.manager_id) targets.add(String(lead[0].manager_id));
+        if (lead[0]?.team_lead_id) targets.add(String(lead[0].team_lead_id));
+        for (const id of targets) {
+          if (id !== me.id) await notify(sql, org.id, id, "approved", "Work marked done", next.title, `/tasks/${data.id}`);
+        }
+      }
       if (data.status === "completed" && next.assigneeId && next.assigneeId !== me.id) {
         await notify(sql, org.id, next.assigneeId, "approved", "Task approved", next.title, `/tasks/${data.id}`);
       }
@@ -603,6 +706,18 @@ export const updateTask = createServerFn({ method: "POST" })
     if (data.assigneeId && data.assigneeId !== current.assignee_id) {
       await writeAudit(sql, org.id, me.id, "task.reassigned", "task", data.id, `Reassigned ${next.title}`);
       if (data.assigneeId) await notify(sql, org.id, data.assigneeId, "task", "Task assigned", next.title, `/tasks/${data.id}`);
+    }
+    const note = data.note?.trim();
+    if (note) {
+      const body = note.slice(0, 500);
+      await sql`insert into comments (id, org_id, task_id, author_id, body) values (${nid("cmt")}, ${org.id}, ${data.id}, ${me.id}, ${body})`;
+      await writeActivity(sql, org.id, me.id, "task", data.id, "update", body);
+      const watch = new Set<string>();
+      if (current.creator_id) watch.add(String(current.creator_id));
+      if (current.assignee_id) watch.add(String(current.assignee_id));
+      for (const id of watch) {
+        if (id !== me.id) await notify(sql, org.id, id, "comment", "Work update", `${me.displayName}: ${body}`, `/tasks/${data.id}`);
+      }
     }
     return { ok: true };
   });
@@ -840,16 +955,56 @@ export const listFiles = createServerFn({ method: "GET" })
   });
 
 export const addFile = createServerFn({ method: "POST" })
-  .validator((data: { name: string; mime?: string; sizeBytes?: number; projectId?: string; taskId?: string }) => data)
+  .validator((data: { name: string; mime?: string; sizeBytes?: number; projectId?: string; taskId?: string; clientId?: string; contentBase64?: string }) => data)
   .middleware([authMiddleware])
   .handler(async ({ context, data }) => {
     const { sql, me, org } = await ensureActor(context.userId);
+    const name = data.name.trim();
+    if (!name) throw new Error("Name is required");
+    const content = data.contentBase64?.trim() || null;
+    if (content && content.length > 900_000) throw new Error("Keep files under 650 KB so they stay in the company record.");
     const id = nid("file");
-    await sql`insert into attachments (id, org_id, name, mime, size_bytes, project_id, task_id, uploaded_by)
-      values (${id}, ${org.id}, ${data.name}, ${data.mime ?? "application/octet-stream"}, ${data.sizeBytes ?? 0}, ${data.projectId ?? null}, ${data.taskId ?? null}, ${me.id})`;
-    await writeActivity(sql, org.id, me.id, "file", id, "upload", `Uploaded ${data.name}`);
-    await writeAudit(sql, org.id, me.id, "file.uploaded", "file", id, `Uploaded ${data.name}`);
+    await sql`insert into attachments (id, org_id, name, mime, size_bytes, project_id, task_id, client_id, uploaded_by, content_b64)
+      values (
+        ${id}, ${org.id}, ${name}, ${data.mime ?? "application/octet-stream"}, ${data.sizeBytes ?? 0},
+        ${data.projectId ?? null}, ${data.taskId ?? null}, ${data.clientId ?? null}, ${me.id}, ${content}
+      )`;
+    await writeActivity(sql, org.id, me.id, "file", id, "upload", `Uploaded ${name}`);
+    await writeAudit(sql, org.id, me.id, "file.uploaded", "file", id, `Uploaded ${name}`);
+    if (data.clientId) {
+      try {
+        const client = await sql`select owner_id, company, name from clients where id = ${data.clientId} and org_id = ${org.id}`;
+        if (client[0]) {
+          const { dispatchAutomations } = await import("./automations");
+          await dispatchAutomations(sql, org.id, me.id, {
+            trigger: "file.uploaded",
+            subject: String(client[0].company || client[0].name || "Client"),
+            href: `/clients/${data.clientId}`,
+            detail: name,
+            clientId: data.clientId,
+            ownerId: client[0].owner_id ? String(client[0].owner_id) : null,
+          });
+        }
+      } catch {
+        /* workflow optional */
+      }
+    }
     return { id };
+  });
+
+export const getFile = createServerFn({ method: "GET" })
+  .validator((id: string) => id)
+  .middleware([authMiddleware])
+  .handler(async ({ context, data: id }) => {
+    const { sql, org } = await ensureActor(context.userId);
+    const rows = await sql`select id, name, mime, content_b64 from attachments where id = ${id} and org_id = ${org.id}`;
+    if (!rows[0]) throw new Error("File not found");
+    return {
+      id: String(rows[0].id),
+      name: String(rows[0].name),
+      mime: String(rows[0].mime ?? "application/octet-stream"),
+      contentBase64: rows[0].content_b64 ? String(rows[0].content_b64) : null,
+    };
   });
 
 export const startTimer = createServerFn({ method: "POST" })
@@ -944,14 +1099,68 @@ export const getAnalytics = createServerFn({ method: "GET" })
         (select count(*)::int from tasks t where t.project_id = p.id and t.parent_id is null and t.status = 'completed') as done,
         (select coalesce(sum(actual_minutes),0)::int from tasks t where t.project_id = p.id) as minutes
       from projects p where p.org_id = ${org.id} order by p.name`;
-    const workloadRaw = await sql<{ id: string; name: string; active: number; completed: number; overdue: number; minutes: number }>`
+    const workloadRaw = await sql<{
+      id: string;
+      name: string;
+      active: number;
+      completed: number;
+      overdue: number;
+      blocked: number;
+      minutes: number;
+      weight: number;
+      late_weight: number;
+      blocked_weight: number;
+    }>`
       select p.id, p.display_name as name,
         (select count(*)::int from tasks t where t.assignee_id = p.id and t.parent_id is null and t.status not in ('completed','backlog')) as active,
         (select count(*)::int from tasks t where t.assignee_id = p.id and t.parent_id is null and t.status = 'completed') as completed,
         (select count(*)::int from tasks t where t.assignee_id = p.id and t.parent_id is null and t.status != 'completed' and t.due_date is not null and t.due_date < ${today}) as overdue,
-        (select coalesce(sum(minutes),0)::int from time_entries te where te.profile_id = p.id) as minutes
+        (select count(*)::int from tasks t where t.assignee_id = p.id and t.parent_id is null and t.status not in ('completed','backlog') and (t.blocked = true or t.status = 'blocked')) as blocked,
+        (select coalesce(sum(minutes),0)::int from time_entries te where te.profile_id = p.id) as minutes,
+        (select coalesce(sum(case t.priority when 'urgent' then 4 when 'high' then 3 when 'low' then 1 else 2 end), 0)::int
+          from tasks t where t.assignee_id = p.id and t.parent_id is null and t.status not in ('completed','backlog')) as weight,
+        (select coalesce(sum(case t.priority when 'urgent' then 4 when 'high' then 3 when 'low' then 1 else 2 end), 0)::int
+          from tasks t where t.assignee_id = p.id and t.parent_id is null and t.status not in ('completed','backlog')
+            and t.due_date is not null and t.due_date < ${today}) as late_weight,
+        (select coalesce(sum(case t.priority when 'urgent' then 4 when 'high' then 3 when 'low' then 1 else 2 end), 0)::int
+          from tasks t where t.assignee_id = p.id and t.parent_id is null and t.status not in ('completed','backlog')
+            and (t.blocked = true or t.status = 'blocked')) as blocked_weight
       from profiles p where p.org_id = ${org.id} and p.status = 'active' order by name`;
-    const workload = visible ? workloadRaw.filter((w) => visible.includes(w.id)) : workloadRaw;
+    const workload = (visible ? workloadRaw.filter((w) => visible.includes(w.id)) : workloadRaw).map((w) => {
+      const active = Number(w.active);
+      const weight = Number(w.weight);
+      const lateWeight = Math.min(Number(w.late_weight), weight);
+      const blockedWeight = Math.min(Number(w.blocked_weight), weight);
+      const onTime = weight === 0 ? null : Math.round(((weight - lateWeight) / weight) * 100);
+      const clear = weight === 0 ? null : Math.round(((weight - blockedWeight) / weight) * 100);
+      const score = onTime === null || clear === null ? null : Math.round(onTime * 0.7 + clear * 0.3);
+      return {
+        ...w,
+        active,
+        completed: Number(w.completed),
+        overdue: Number(w.overdue),
+        blocked: Number(w.blocked),
+        minutes: Number(w.minutes),
+        weight,
+        lateWeight,
+        blockedWeight,
+        onTime,
+        clear,
+        score,
+      };
+    });
+    const pool = workload.reduce(
+      (sum, row) => {
+        sum.weight += row.weight;
+        sum.late += row.lateWeight;
+        sum.stuck += row.blockedWeight;
+        return sum;
+      },
+      { weight: 0, late: 0, stuck: 0 },
+    );
+    const teamOnTime = pool.weight === 0 ? null : Math.round(((pool.weight - pool.late) / pool.weight) * 100);
+    const teamClear = pool.weight === 0 ? null : Math.round(((pool.weight - pool.stuck) / pool.weight) * 100);
+    const teamScore = teamOnTime === null || teamClear === null ? null : Math.round(teamOnTime * 0.7 + teamClear * 0.3);
     const trend = [];
     for (let i = 6; i >= 0; i -= 1) {
       const d = new Date();
@@ -966,7 +1175,7 @@ export const getAnalytics = createServerFn({ method: "GET" })
       overdue: workload.find((w) => w.id === me.id)?.overdue ?? 0,
       minutes: workload.find((w) => w.id === me.id)?.minutes ?? 0,
     };
-    return { byStatus, byProject, workload, trend, mine, role: me.role };
+    return { byStatus, byProject, workload, teamScore, trend, mine, role: me.role };
   });
 
 export const searchAll = createServerFn({ method: "GET" })
@@ -1023,6 +1232,16 @@ export const searchAll = createServerFn({ method: "GET" })
             title: String(l.name),
             subtitle: `${l.company ?? ""} · ${l.stage ?? ""}`.trim(),
             href: `/leads/${l.id}`,
+          });
+        }
+        const clientRows = await sql`select id, name, company, status from clients where org_id = ${org.id} and (name ilike ${like} or company ilike ${like} or requirements ilike ${like}) limit 6`;
+        for (const c of clientRows) {
+          hits.push({
+            kind: "client",
+            id: String(c.id),
+            title: String(c.company || c.name),
+            subtitle: String(c.status),
+            href: `/clients/${c.id}`,
           });
         }
       } catch {
@@ -1099,11 +1318,11 @@ export const inviteMember = createServerFn({ method: "POST" })
     const general = await sql`select id from channels where org_id = ${org.id} and name = ${"general"} limit 1`;
     if (general[0]) await sql`insert into channel_members (channel_id, profile_id) values (${general[0].id as string}, ${id}) on conflict do nothing`;
     await writeAudit(sql, org.id, me.id, "member.invited", "profile", id, `Invited ${name}`);
-    await notify(sql, org.id, id, "employee", "You're enrolled in TRONX", `Your employee ID is ${code}. Sign in with ${email}.`, "/");
+    await notify(sql, org.id, id, "employee", "You're enrolled in Lance", `Your employee ID is ${code}. Sign in with ${email}.`, "/");
     return { id, employeeCode: code };
   });
 
-export const askTronxAi = createServerFn({ method: "POST" })
+export const askLanceAi = createServerFn({ method: "POST" })
   .validator((data: { prompt: string }) => data)
   .middleware([authMiddleware])
   .handler(async ({ context, data }) => {
@@ -1111,7 +1330,7 @@ export const askTronxAi = createServerFn({ method: "POST" })
     const prompt = data.prompt.trim();
     if (!prompt) return { ok: false as const, error: "Ask something first." };
     const apiKey = process.env.XAI_API_KEY;
-    if (!apiKey) return { ok: false as const, error: "TRONX AI is not available in this environment." };
+    if (!apiKey) return { ok: false as const, error: "Lance AI is not available in this environment." };
 
     const today = new Date().toISOString().slice(0, 10);
     const visible = await visibleProfileIds(sql, org.id, me);
@@ -1148,7 +1367,7 @@ export const askTronxAi = createServerFn({ method: "POST" })
         )
       : await sql`select summary, created_at from activity_logs where org_id = ${org.id} order by created_at desc limit 12`;
     const memberFilter = visible ? members.filter((m) => visible.includes(String(m.id))) : members;
-    const system = `You are TRONX AI, the internal operations assistant for ${org.name}.
+    const system = `You are Lance AI, the internal operations assistant for ${org.name}.
 Today is ${today}. The current user is ${me.displayName} (${me.role}, ${me.title}).
 Answer using only the workspace data below. Be concise, specific, and operational. Use markdown. Do not invent people or projects.
 Respect role permissions: never reveal information the current user is not authorized to access.
@@ -1176,7 +1395,7 @@ Recent activity: ${JSON.stringify(recent)}`;
         ],
       }),
     });
-    if (!res.ok) return { ok: false as const, error: `TRONX AI is temporarily unavailable (${res.status}).` };
+    if (!res.ok) return { ok: false as const, error: `Lance AI is temporarily unavailable (${res.status}).` };
     const body = (await res.json()) as { choices?: { message?: { content?: string } }[] };
     return { ok: true as const, text: body.choices?.[0]?.message?.content ?? "No response." };
   });

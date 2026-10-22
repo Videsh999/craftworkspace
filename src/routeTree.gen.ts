@@ -17,6 +17,7 @@ import { Route as AppAiRouteImport } from './routes/_app/ai'
 import { Route as AppAnalyticsRouteImport } from './routes/_app/analytics'
 import { Route as AppCalendarRouteImport } from './routes/_app/calendar'
 import { Route as AppChatRouteImport } from './routes/_app/chat'
+import { Route as AppClientsRouteImport } from './routes/_app/clients'
 import { Route as AppEmployeesRouteImport } from './routes/_app/employees'
 import { Route as AppFilesRouteImport } from './routes/_app/files'
 import { Route as AppFinanceRouteImport } from './routes/_app/finance'
@@ -26,12 +27,17 @@ import { Route as AppMeetingsRouteImport } from './routes/_app/meetings'
 import { Route as AppMyWorkRouteImport } from './routes/_app/my-work'
 import { Route as AppOnboardingRouteImport } from './routes/_app/onboarding'
 import { Route as AppProjectsRouteImport } from './routes/_app/projects'
+import { Route as AppSalesRouteImport } from './routes/_app/sales'
 import { Route as AppSettingsRouteImport } from './routes/_app/settings'
 import { Route as AppTasksRouteImport } from './routes/_app/tasks'
 import { Route as AppTeamsRouteImport } from './routes/_app/teams'
+import { Route as AppWorkflowsRouteImport } from './routes/_app/workflows'
 import { Route as InviteTokenRouteImport } from './routes/invite.$token'
+import { Route as AppClientsIndexRouteImport } from './routes/_app/clients.index'
+import { Route as AppClientsClientIdRouteImport } from './routes/_app/clients.$clientId'
 import { Route as AppEmployeesIndexRouteImport } from './routes/_app/employees.index'
 import { Route as AppEmployeesEmployeeIdRouteImport } from './routes/_app/employees.$employeeId'
+import { Route as AppEmployeesNewRouteImport } from './routes/_app/employees.new'
 import { Route as AppLeadsIndexRouteImport } from './routes/_app/leads.index'
 import { Route as AppLeadsLeadIdRouteImport } from './routes/_app/leads.$leadId'
 import { Route as AppMeetingsIndexRouteImport } from './routes/_app/meetings.index'
@@ -83,6 +89,11 @@ const AppChatRoute = AppChatRouteImport.update({
   path: '/chat',
   getParentRoute: () => AppRoute,
 } as any)
+const AppClientsRoute = AppClientsRouteImport.update({
+  id: '/clients',
+  path: '/clients',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppEmployeesRoute = AppEmployeesRouteImport.update({
   id: '/employees',
   path: '/employees',
@@ -128,6 +139,11 @@ const AppProjectsRoute = AppProjectsRouteImport.update({
   path: '/projects',
   getParentRoute: () => AppRoute,
 } as any)
+const AppSalesRoute = AppSalesRouteImport.update({
+  id: '/sales',
+  path: '/sales',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppSettingsRoute = AppSettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
@@ -143,10 +159,25 @@ const AppTeamsRoute = AppTeamsRouteImport.update({
   path: '/teams',
   getParentRoute: () => AppRoute,
 } as any)
+const AppWorkflowsRoute = AppWorkflowsRouteImport.update({
+  id: '/workflows',
+  path: '/workflows',
+  getParentRoute: () => AppRoute,
+} as any)
 const InviteTokenRoute = InviteTokenRouteImport.update({
   id: '/invite/$token',
   path: '/invite/$token',
   getParentRoute: () => rootRouteImport,
+} as any)
+const AppClientsIndexRoute = AppClientsIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AppClientsRoute,
+} as any)
+const AppClientsClientIdRoute = AppClientsClientIdRouteImport.update({
+  id: '/$clientId',
+  path: '/$clientId',
+  getParentRoute: () => AppClientsRoute,
 } as any)
 const AppEmployeesIndexRoute = AppEmployeesIndexRouteImport.update({
   id: '/',
@@ -156,6 +187,11 @@ const AppEmployeesIndexRoute = AppEmployeesIndexRouteImport.update({
 const AppEmployeesEmployeeIdRoute = AppEmployeesEmployeeIdRouteImport.update({
   id: '/$employeeId',
   path: '/$employeeId',
+  getParentRoute: () => AppEmployeesRoute,
+} as any)
+const AppEmployeesNewRoute = AppEmployeesNewRouteImport.update({
+  id: '/new',
+  path: '/new',
   getParentRoute: () => AppEmployeesRoute,
 } as any)
 const AppLeadsIndexRoute = AppLeadsIndexRouteImport.update({
@@ -223,6 +259,7 @@ export interface FileRoutesByFullPath {
   '/analytics': typeof AppAnalyticsRoute
   '/calendar': typeof AppCalendarRoute
   '/chat': typeof AppChatRoute
+  '/clients': typeof AppClientsRouteWithChildren
   '/employees': typeof AppEmployeesRouteWithChildren
   '/files': typeof AppFilesRoute
   '/finance': typeof AppFinanceRoute
@@ -232,17 +269,22 @@ export interface FileRoutesByFullPath {
   '/my-work': typeof AppMyWorkRoute
   '/onboarding': typeof AppOnboardingRouteWithChildren
   '/projects': typeof AppProjectsRouteWithChildren
+  '/sales': typeof AppSalesRoute
   '/settings': typeof AppSettingsRoute
   '/tasks': typeof AppTasksRouteWithChildren
   '/teams': typeof AppTeamsRoute
+  '/workflows': typeof AppWorkflowsRoute
   '/invite/$token': typeof InviteTokenRoute
+  '/clients/$clientId': typeof AppClientsClientIdRoute
   '/employees/$employeeId': typeof AppEmployeesEmployeeIdRoute
+  '/employees/new': typeof AppEmployeesNewRoute
   '/leads/$leadId': typeof AppLeadsLeadIdRoute
   '/meetings/$meetingId': typeof AppMeetingsMeetingIdRoute
   '/onboarding/$onboardingId': typeof AppOnboardingOnboardingIdRoute
   '/projects/$projectId': typeof AppProjectsProjectIdRoute
   '/tasks/$taskId': typeof AppTasksTaskIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/clients/': typeof AppClientsIndexRoute
   '/employees/': typeof AppEmployeesIndexRoute
   '/leads/': typeof AppLeadsIndexRoute
   '/meetings/': typeof AppMeetingsIndexRoute
@@ -261,17 +303,22 @@ export interface FileRoutesByTo {
   '/finance': typeof AppFinanceRoute
   '/inbox': typeof AppInboxRoute
   '/my-work': typeof AppMyWorkRoute
+  '/sales': typeof AppSalesRoute
   '/settings': typeof AppSettingsRoute
   '/teams': typeof AppTeamsRoute
+  '/workflows': typeof AppWorkflowsRoute
   '/invite/$token': typeof InviteTokenRoute
   '/': typeof AppIndexRoute
+  '/clients/$clientId': typeof AppClientsClientIdRoute
   '/employees/$employeeId': typeof AppEmployeesEmployeeIdRoute
+  '/employees/new': typeof AppEmployeesNewRoute
   '/leads/$leadId': typeof AppLeadsLeadIdRoute
   '/meetings/$meetingId': typeof AppMeetingsMeetingIdRoute
   '/onboarding/$onboardingId': typeof AppOnboardingOnboardingIdRoute
   '/projects/$projectId': typeof AppProjectsProjectIdRoute
   '/tasks/$taskId': typeof AppTasksTaskIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/clients': typeof AppClientsIndexRoute
   '/employees': typeof AppEmployeesIndexRoute
   '/leads': typeof AppLeadsIndexRoute
   '/meetings': typeof AppMeetingsIndexRoute
@@ -288,6 +335,7 @@ export interface FileRoutesById {
   '/_app/analytics': typeof AppAnalyticsRoute
   '/_app/calendar': typeof AppCalendarRoute
   '/_app/chat': typeof AppChatRoute
+  '/_app/clients': typeof AppClientsRouteWithChildren
   '/_app/employees': typeof AppEmployeesRouteWithChildren
   '/_app/files': typeof AppFilesRoute
   '/_app/finance': typeof AppFinanceRoute
@@ -297,18 +345,23 @@ export interface FileRoutesById {
   '/_app/my-work': typeof AppMyWorkRoute
   '/_app/onboarding': typeof AppOnboardingRouteWithChildren
   '/_app/projects': typeof AppProjectsRouteWithChildren
+  '/_app/sales': typeof AppSalesRoute
   '/_app/settings': typeof AppSettingsRoute
   '/_app/tasks': typeof AppTasksRouteWithChildren
   '/_app/teams': typeof AppTeamsRoute
+  '/_app/workflows': typeof AppWorkflowsRoute
   '/invite/$token': typeof InviteTokenRoute
   '/_app/': typeof AppIndexRoute
+  '/_app/clients/$clientId': typeof AppClientsClientIdRoute
   '/_app/employees/$employeeId': typeof AppEmployeesEmployeeIdRoute
+  '/_app/employees/new': typeof AppEmployeesNewRoute
   '/_app/leads/$leadId': typeof AppLeadsLeadIdRoute
   '/_app/meetings/$meetingId': typeof AppMeetingsMeetingIdRoute
   '/_app/onboarding/$onboardingId': typeof AppOnboardingOnboardingIdRoute
   '/_app/projects/$projectId': typeof AppProjectsProjectIdRoute
   '/_app/tasks/$taskId': typeof AppTasksTaskIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/_app/clients/': typeof AppClientsIndexRoute
   '/_app/employees/': typeof AppEmployeesIndexRoute
   '/_app/leads/': typeof AppLeadsIndexRoute
   '/_app/meetings/': typeof AppMeetingsIndexRoute
@@ -326,6 +379,7 @@ export interface FileRouteTypes {
     | '/analytics'
     | '/calendar'
     | '/chat'
+    | '/clients'
     | '/employees'
     | '/files'
     | '/finance'
@@ -335,17 +389,22 @@ export interface FileRouteTypes {
     | '/my-work'
     | '/onboarding'
     | '/projects'
+    | '/sales'
     | '/settings'
     | '/tasks'
     | '/teams'
+    | '/workflows'
     | '/invite/$token'
+    | '/clients/$clientId'
     | '/employees/$employeeId'
+    | '/employees/new'
     | '/leads/$leadId'
     | '/meetings/$meetingId'
     | '/onboarding/$onboardingId'
     | '/projects/$projectId'
     | '/tasks/$taskId'
     | '/api/auth/$'
+    | '/clients/'
     | '/employees/'
     | '/leads/'
     | '/meetings/'
@@ -364,17 +423,22 @@ export interface FileRouteTypes {
     | '/finance'
     | '/inbox'
     | '/my-work'
+    | '/sales'
     | '/settings'
     | '/teams'
+    | '/workflows'
     | '/invite/$token'
     | '/'
+    | '/clients/$clientId'
     | '/employees/$employeeId'
+    | '/employees/new'
     | '/leads/$leadId'
     | '/meetings/$meetingId'
     | '/onboarding/$onboardingId'
     | '/projects/$projectId'
     | '/tasks/$taskId'
     | '/api/auth/$'
+    | '/clients'
     | '/employees'
     | '/leads'
     | '/meetings'
@@ -390,6 +454,7 @@ export interface FileRouteTypes {
     | '/_app/analytics'
     | '/_app/calendar'
     | '/_app/chat'
+    | '/_app/clients'
     | '/_app/employees'
     | '/_app/files'
     | '/_app/finance'
@@ -399,18 +464,23 @@ export interface FileRouteTypes {
     | '/_app/my-work'
     | '/_app/onboarding'
     | '/_app/projects'
+    | '/_app/sales'
     | '/_app/settings'
     | '/_app/tasks'
     | '/_app/teams'
+    | '/_app/workflows'
     | '/invite/$token'
     | '/_app/'
+    | '/_app/clients/$clientId'
     | '/_app/employees/$employeeId'
+    | '/_app/employees/new'
     | '/_app/leads/$leadId'
     | '/_app/meetings/$meetingId'
     | '/_app/onboarding/$onboardingId'
     | '/_app/projects/$projectId'
     | '/_app/tasks/$taskId'
     | '/api/auth/$'
+    | '/_app/clients/'
     | '/_app/employees/'
     | '/_app/leads/'
     | '/_app/meetings/'
@@ -484,6 +554,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppChatRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/clients': {
+      id: '/_app/clients'
+      path: '/clients'
+      fullPath: '/clients'
+      preLoaderRoute: typeof AppClientsRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/employees': {
       id: '/_app/employees'
       path: '/employees'
@@ -547,6 +624,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppProjectsRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/sales': {
+      id: '/_app/sales'
+      path: '/sales'
+      fullPath: '/sales'
+      preLoaderRoute: typeof AppSalesRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/settings': {
       id: '/_app/settings'
       path: '/settings'
@@ -568,12 +652,33 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppTeamsRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/workflows': {
+      id: '/_app/workflows'
+      path: '/workflows'
+      fullPath: '/workflows'
+      preLoaderRoute: typeof AppWorkflowsRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/invite/$token': {
       id: '/invite/$token'
       path: '/invite/$token'
       fullPath: '/invite/$token'
       preLoaderRoute: typeof InviteTokenRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/_app/clients/': {
+      id: '/_app/clients/'
+      path: '/'
+      fullPath: '/clients/'
+      preLoaderRoute: typeof AppClientsIndexRouteImport
+      parentRoute: typeof AppClientsRoute
+    }
+    '/_app/clients/$clientId': {
+      id: '/_app/clients/$clientId'
+      path: '/$clientId'
+      fullPath: '/clients/$clientId'
+      preLoaderRoute: typeof AppClientsClientIdRouteImport
+      parentRoute: typeof AppClientsRoute
     }
     '/_app/employees/': {
       id: '/_app/employees/'
@@ -587,6 +692,13 @@ declare module '@tanstack/react-router' {
       path: '/$employeeId'
       fullPath: '/employees/$employeeId'
       preLoaderRoute: typeof AppEmployeesEmployeeIdRouteImport
+      parentRoute: typeof AppEmployeesRoute
+    }
+    '/_app/employees/new': {
+      id: '/_app/employees/new'
+      path: '/new'
+      fullPath: '/employees/new'
+      preLoaderRoute: typeof AppEmployeesNewRouteImport
       parentRoute: typeof AppEmployeesRoute
     }
     '/_app/leads/': {
@@ -669,13 +781,29 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface AppClientsRouteChildren {
+  AppClientsClientIdRoute: typeof AppClientsClientIdRoute
+  AppClientsIndexRoute: typeof AppClientsIndexRoute
+}
+
+const AppClientsRouteChildren: AppClientsRouteChildren = {
+  AppClientsClientIdRoute: AppClientsClientIdRoute,
+  AppClientsIndexRoute: AppClientsIndexRoute,
+}
+
+const AppClientsRouteWithChildren = AppClientsRoute._addFileChildren(
+  AppClientsRouteChildren,
+)
+
 interface AppEmployeesRouteChildren {
   AppEmployeesEmployeeIdRoute: typeof AppEmployeesEmployeeIdRoute
+  AppEmployeesNewRoute: typeof AppEmployeesNewRoute
   AppEmployeesIndexRoute: typeof AppEmployeesIndexRoute
 }
 
 const AppEmployeesRouteChildren: AppEmployeesRouteChildren = {
   AppEmployeesEmployeeIdRoute: AppEmployeesEmployeeIdRoute,
+  AppEmployeesNewRoute: AppEmployeesNewRoute,
   AppEmployeesIndexRoute: AppEmployeesIndexRoute,
 }
 
@@ -759,6 +887,7 @@ interface AppRouteChildren {
   AppAnalyticsRoute: typeof AppAnalyticsRoute
   AppCalendarRoute: typeof AppCalendarRoute
   AppChatRoute: typeof AppChatRoute
+  AppClientsRoute: typeof AppClientsRouteWithChildren
   AppEmployeesRoute: typeof AppEmployeesRouteWithChildren
   AppFilesRoute: typeof AppFilesRoute
   AppFinanceRoute: typeof AppFinanceRoute
@@ -768,9 +897,11 @@ interface AppRouteChildren {
   AppMyWorkRoute: typeof AppMyWorkRoute
   AppOnboardingRoute: typeof AppOnboardingRouteWithChildren
   AppProjectsRoute: typeof AppProjectsRouteWithChildren
+  AppSalesRoute: typeof AppSalesRoute
   AppSettingsRoute: typeof AppSettingsRoute
   AppTasksRoute: typeof AppTasksRouteWithChildren
   AppTeamsRoute: typeof AppTeamsRoute
+  AppWorkflowsRoute: typeof AppWorkflowsRoute
   AppIndexRoute: typeof AppIndexRoute
 }
 
@@ -780,6 +911,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppAnalyticsRoute: AppAnalyticsRoute,
   AppCalendarRoute: AppCalendarRoute,
   AppChatRoute: AppChatRoute,
+  AppClientsRoute: AppClientsRouteWithChildren,
   AppEmployeesRoute: AppEmployeesRouteWithChildren,
   AppFilesRoute: AppFilesRoute,
   AppFinanceRoute: AppFinanceRoute,
@@ -789,9 +921,11 @@ const AppRouteChildren: AppRouteChildren = {
   AppMyWorkRoute: AppMyWorkRoute,
   AppOnboardingRoute: AppOnboardingRouteWithChildren,
   AppProjectsRoute: AppProjectsRouteWithChildren,
+  AppSalesRoute: AppSalesRoute,
   AppSettingsRoute: AppSettingsRoute,
   AppTasksRoute: AppTasksRouteWithChildren,
   AppTeamsRoute: AppTeamsRoute,
+  AppWorkflowsRoute: AppWorkflowsRoute,
   AppIndexRoute: AppIndexRoute,
 }
 

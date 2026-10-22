@@ -65,6 +65,16 @@ export const enrollEmployee = createServerFn({ method: "POST" })
     if (!assignableRoles(me.role).includes(role)) {
       throw new Error("You cannot assign that role");
     }
+    if (!data.departmentId) throw new Error("Choose a department");
+    const department = await sql`select id from departments where id = ${data.departmentId} and org_id = ${org.id}`;
+    if (!department[0]) throw new Error("That department is not in this company");
+    if (data.teamId) {
+      const team = await sql<{ department_id: string | null }>`select department_id from teams where id = ${data.teamId} and org_id = ${org.id}`;
+      if (!team[0]) throw new Error("That team is not in this company");
+      if (team[0].department_id && String(team[0].department_id) !== data.departmentId) {
+        throw new Error("That team is not in the chosen department");
+      }
+    }
     const exists = await sql`select id from profiles where org_id = ${org.id} and (
       lower(coalesce(email,'')) = ${email} or lower(coalesce(work_email,'')) = ${email}
     )`;
@@ -116,7 +126,7 @@ export const enrollEmployee = createServerFn({ method: "POST" })
       org.id,
       id,
       "employee",
-      "You're enrolled in TRONX",
+      "You're enrolled in Lance",
       `Welcome ${name}. Your employee ID is ${code}. Open your invitation to create a password.`,
       `/invite/${token}`,
     );
@@ -131,6 +141,21 @@ export const enrollEmployee = createServerFn({ method: "POST" })
       } catch {
         /* onboarding table may not be applied yet */
       }
+    }
+    try {
+      const ea = await sql`select id from profiles where org_id = ${org.id} and role = ${"executive_assistant"} and status = ${"active"} limit 1`;
+      const { dispatchAutomations } = await import("./automations");
+      await dispatchAutomations(sql, org.id, me.id, {
+        trigger: "employee.enrolled",
+        subject: name,
+        href: `/employees/${id}`,
+        detail: data.title || role,
+        dedupeKey: id,
+        ownerId: ea[0] ? String(ea[0].id) : me.id,
+        assigneeId: id,
+      });
+    } catch {
+      /* workflow optional */
     }
     return { id, employeeCode: code, inviteToken: token, onboardingId };
   });
@@ -150,6 +175,16 @@ export const updateEmployee = createServerFn({ method: "POST" })
     if (data.role && data.role !== targetRole) {
       if (targetRole === "ceo") throw new Error("The CEO cannot be reassigned");
       if (!assignableRoles(me.role).includes(data.role as Role)) throw new Error("You cannot assign that role");
+    }
+    if (data.departmentId) {
+      const department = await sql`select id from departments where id = ${data.departmentId} and org_id = ${org.id}`;
+      if (!department[0]) throw new Error("That department is not in this company");
+    }
+    if (data.departmentId && data.teamId) {
+      const team = await sql<{ department_id: string | null }>`select department_id from teams where id = ${data.teamId} and org_id = ${org.id}`;
+      if (team[0]?.department_id && String(team[0].department_id) !== data.departmentId) {
+        throw new Error("That team is not in the chosen department");
+      }
     }
     if (data.status === "disabled" && targetRole === "ceo") throw new Error("The CEO cannot be deactivated");
     const next = {

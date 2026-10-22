@@ -346,7 +346,14 @@ export const getLead = createServerFn({ method: "GET" })
     if (!rows[0]) return null;
     const activities = (await sql`select * from lead_activities where lead_id = ${id} order by created_at desc limit 40`).map(mapActivity);
     const money = (await sql`select * from finance_entries where lead_id = ${id} order by entry_date desc`).map(mapFinance);
-    return { lead: mapLead(rows[0]), activities, money };
+    let clientId: string | null = null;
+    try {
+      const client = await sql`select id from clients where org_id = ${org.id} and lead_id = ${id} limit 1`;
+      clientId = client[0] ? String(client[0].id) : null;
+    } catch {
+      clientId = null;
+    }
+    return { lead: mapLead(rows[0]), activities, money, clientId };
   });
 
 export type LeadInput = {
@@ -446,8 +453,41 @@ export const updateLead = createServerFn({ method: "POST" })
           )`;
         }
       }
+      const ownerId = data.ownerId === undefined ? (current[0].owner_id ? String(current[0].owner_id) : null) : data.ownerId || null;
+      const subject = asString(current[0].company) || asString(current[0].name);
+      let clientId: string | undefined;
+      let issued = false;
+      let handled = false;
+      try {
+        const { dispatchAutomations } = await import("./automations");
+        const auto = await dispatchAutomations(sql, org.id, me.id, {
+          trigger: "lead.stage",
+          stage,
+          subject,
+          href: `/leads/${data.id}`,
+          leadId: data.id,
+          ownerId,
+          detail: asString(current[0].name),
+        });
+        handled = auto.handled;
+        clientId = auto.clientId;
+        issued = Boolean(auto.issued);
+      } catch {
+        handled = false;
+      }
+      if (stage === "won" && !handled) {
+        try {
+          const { onboardClientFromLead } = await import("./clients");
+          const opened = await onboardClientFromLead(sql, org.id, me.id, data.id);
+          clientId = opened.id;
+          issued = opened.issued;
+        } catch {
+          issued = false;
+        }
+      }
+      if (stage === "won") return { ok: true, clientId, issued };
     }
-    return { ok: true };
+    return { ok: true, issued: false };
   });
 
 export const addLeadActivity = createServerFn({ method: "POST" })

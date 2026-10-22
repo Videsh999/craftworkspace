@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import {
   PRIORITY_LABEL,
   STATUS_LABEL,
@@ -43,15 +43,11 @@ export function PageHeader({
   return (
     <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
       <div className="min-w-0">
-        {eyebrow ? (
-          <p className="text-[11px] font-medium tracking-[0.18em] text-muted-foreground uppercase">
-            {eyebrow}
-          </p>
-        ) : null}
-        <h1 className="font-display mt-1 text-2xl font-semibold tracking-tight sm:text-3xl">{title}</h1>
-        {description ? <p className="mt-1 max-w-2xl text-sm text-muted-foreground">{description}</p> : null}
+        {eyebrow ? <p className="text-[11px] font-medium tracking-[0.14em] text-brand uppercase">{eyebrow}</p> : null}
+        <h1 className="mt-1 font-display text-2xl font-semibold tracking-tight sm:text-3xl">{title}</h1>
+        {description ? <p className="mt-2 max-w-xl text-sm leading-6 text-muted-foreground line-clamp-2">{description}</p> : null}
       </div>
-      {actions ? <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div> : null}
+      {actions ? <div className="flex min-w-0 flex-wrap items-center gap-2">{actions}</div> : null}
     </div>
   );
 }
@@ -76,9 +72,9 @@ export function StatCard({
           ? "text-brand"
           : "text-foreground";
   return (
-    <div className="rounded-2xl border border-border bg-card p-4 shadow-soft">
-      <p className="text-[11px] font-medium tracking-[0.14em] text-muted-foreground uppercase">{label}</p>
-      <p className={cn("mt-3 font-display text-3xl font-semibold tabular-nums tracking-tight", color)}>{value}</p>
+    <div className="rounded-xl border border-border bg-card px-4 py-3">
+      <p className="text-xs font-medium text-muted-foreground">{label}</p>
+      <p className={cn("mt-1 font-display text-2xl font-semibold tabular-nums tracking-tight", color)}>{value}</p>
       {hint ? <p className="mt-1 text-xs text-muted-foreground">{hint}</p> : null}
     </div>
   );
@@ -148,9 +144,9 @@ export function TaskRow({
   );
 }
 
-export function Surface({ className, children }: { className?: string; children: ReactNode }) {
+export function Surface({ className, children, ...props }: ComponentProps<"div">) {
   return (
-    <div className={cn("rounded-2xl border border-border bg-card shadow-soft", className)}>
+    <div className={cn("rounded-2xl border border-border bg-card shadow-soft", className)} {...props}>
       {children}
     </div>
   );

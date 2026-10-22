@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
+import { AssignWorkDialog } from "@/components/assign-work";
 import { CreateTaskDialog } from "@/components/create-dialogs";
 import { KanbanBoard } from "@/components/kanban";
 import { EmptyState, PageHeader, Surface, TaskRow } from "@/components/marks";
@@ -8,14 +9,24 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/forms";
 import { Skeleton } from "@/components/ui/display";
 import { useWorkspace } from "@/components/workspace";
+import { hasPerm } from "@/lib/permissions";
 import { listProjects, listTasks } from "@/lib/server/fns";
 import { TASK_STATUSES } from "@/lib/types";
 
-export const Route = createFileRoute("/_app/tasks/")({ component: TasksPage });
+export const Route = createFileRoute("/_app/tasks/")({
+  validateSearch: (search: Record<string, unknown>) => {
+    const focus = typeof search.focus === "string" ? search.focus : "";
+    return {
+      focus: focus === "overdue" || focus === "review" || focus === "blocked" || focus === "today" || focus === "mine" ? focus : "",
+    };
+  },
+  component: TasksPage,
+});
 
 function TasksPage() {
   const { members, me } = useWorkspace();
-  const [view, setView] = useState<"kanban" | "list">("kanban");
+  const { focus } = Route.useSearch();
+  const [view, setView] = useState<"kanban" | "list">(focus ? "list" : "kanban");
   const [q, setQ] = useState("");
   const [projectId, setProjectId] = useState("");
   const [assigneeId, setAssigneeId] = useState(me.role === "employee" ? me.id : "");
@@ -34,7 +45,15 @@ function TasksPage() {
       }),
   });
 
-  const filtered = tasks.data ?? [];
+  const today = new Date().toISOString().slice(0, 10);
+  const filtered = (tasks.data ?? []).filter((task) => {
+    if (focus === "overdue") return task.status !== "completed" && Boolean(task.dueDate && task.dueDate < today);
+    if (focus === "review") return task.status === "in_review";
+    if (focus === "blocked") return task.blocked || task.status === "blocked";
+    if (focus === "today") return task.dueDate === today && task.status !== "completed";
+    if (focus === "mine") return task.assigneeId === me.id && task.status !== "completed";
+    return true;
+  });
   const mine = useMemo(() => filtered.filter((t) => t.assigneeId === me.id).length, [filtered, me.id]);
 
   return (
@@ -42,7 +61,11 @@ function TasksPage() {
       <PageHeader
         eyebrow="Execution"
         title="Tasks"
-        description={`${filtered.length} in view · ${mine} assigned to you`}
+        description={
+          focus
+            ? `${filtered.length} ${focus === "review" ? "waiting for review" : focus === "mine" ? "on you" : focus}`
+            : `${filtered.length} in view · ${mine} assigned to you`
+        }
         actions={
           <div className="flex gap-2">
             <Button variant={view === "kanban" ? "default" : "secondary"} size="sm" onClick={() => setView("kanban")}>
@@ -51,9 +74,15 @@ function TasksPage() {
             <Button variant={view === "list" ? "default" : "secondary"} size="sm" onClick={() => setView("list")}>
               List
             </Button>
-            <CreateTaskDialog>
-              <Button size="sm">New task</Button>
-            </CreateTaskDialog>
+            {hasPerm(me.role, "task.assign") ? (
+              <AssignWorkDialog>
+                <Button size="sm">Assign</Button>
+              </AssignWorkDialog>
+            ) : (
+              <CreateTaskDialog>
+                <Button size="sm">New task</Button>
+              </CreateTaskDialog>
+            )}
           </div>
         }
       />

@@ -1,6 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
-import { EnrollEmployeeDialog } from "@/components/enroll-employee";
 import { EmptyState, PageHeader } from "@/components/marks";
 import { Button } from "@/components/ui/button";
 import { PersonAvatar } from "@/components/ui/display";
@@ -45,9 +44,9 @@ function EmployeesPage() {
         description="The company directory — search, open a profile, enroll someone new if you can."
         actions={
           canEnroll(me.role) ? (
-            <EnrollEmployeeDialog>
-              <Button>Enroll employee</Button>
-            </EnrollEmployeeDialog>
+            <Link to="/employees/new" search={{ department: "", role: "" }}>
+              <Button>Add employee</Button>
+            </Link>
           ) : null
         }
       />

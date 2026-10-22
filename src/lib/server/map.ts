@@ -139,10 +139,13 @@ export function mapProject(
     dueDate: r.due_date ? asString(r.due_date) : null,
     colorKey: asString(r.color_key, "mist"),
     createdAt: toIso(r.created_at),
+    clientId: r.client_id ? asString(r.client_id) : null,
     memberIds,
     memberRoles,
     taskTotal: total,
     taskDone: done,
+    taskOverdue: asNum(r.task_overdue),
+    taskBlocked: asNum(r.task_blocked),
     progress: total > 0 ? Math.round((done / total) * 100) : 0,
   };
 }
