@@ -1,23 +1,23 @@
-# Lance
+# TronX
 
-Internal operating system for one company. Lance holds the directory, delivery, the commercial pipeline, the client desk, and the books. Sign-in is real. Authority is by role. Every action is recorded as the person who is signed in.
+Internal operating system for one company. TronX holds the directory, delivery, the commercial pipeline, the client desk, and the books. Sign-in is real. Authority is by role. Every action is recorded as the person who is signed in.
 
 | | |
 |---|---|
 | Status | Describes the product as built |
-| Company name | Lance |
-| Staff addresses in opening data | `@lance.dev` |
+| Company name | TronX |
+| Staff addresses in opening data | `@tronx.dev` |
 | Employee codes | `TX-` |
 | Currency | Indian rupees, on Finance only |
 | Audience | Founder, chief executive, and anyone operating or changing the system |
 
-Money is not shown on Home. Letters are issued inside Lance and are not sent by a mail server. Meetings can store a link a person pastes. Lance does not create Google Calendar events.
+Money is not shown on Home. Letters are issued inside TronX and are not sent by a mail server. Meetings can store a link a person pastes. TronX does not create Google Calendar events.
 
 ---
 
 ## 1. Purpose
 
-Lance replaces a set of separate tools for a company that sells and delivers software and related services. One signed-in person moves through people, delivery, commercial work, money, and the office around them.
+TronX replaces a set of separate tools for a company that sells and delivers software and related services. One signed-in person moves through people, delivery, commercial work, money, and the office around them.
 
 This document is the project record. It states what the product does, who may do it, what data is present when a workspace is first opened, and where that behaviour lives in the source. It is not a design sketch and not a backlog. Sample people, sample deals, and sample books are opening data. They change as soon as someone enrolls a person, completes work, or posts an entry. They are not statutory accounts.
 
@@ -26,7 +26,7 @@ This document is the project record. It states what the product does, who may do
 - It does not send email. Welcome, thank-you, invoice, and handover notes are stored with status `issued`. Copy and a mailto link are the handoff to a mail program.
 - It does not create Google Calendar events. It can read existing events and free/busy time when that connection is present.
 - It does not show rupees on Home, on the client progress strip, or in the operational follow-up list. Charts of money are on Finance only.
-- It does not invent an assistant answer when Lance AI is not configured.
+- It does not invent an assistant answer when TronX AI is not configured.
 - It does not treat the founder mailbox and the chief executive’s mailbox as one login.
 - It does not re-fire a rule that has already been recorded for that lead, client, or day. Pausing the won-lead rule does not secretly issue the pack.
 - It does not accept a file whose encoded content is longer than 900,000 characters, about 650 KB.
@@ -34,11 +34,11 @@ This document is the project record. It states what the product does, who may do
 
 ## 3. Identity
 
-The founder and the chief executive are two seats. They are not one profile with two titles. Signing in as one does not overwrite the other. Extra profiles that claim the founder role are demoted, except these two identities. The founder display name is rewritten to Lance on each request so a later edit cannot drift it. The chief executive path refuses to stamp a founder login into the CEO profile.
+The founder and the chief executive are two seats. They are not one profile with two titles. Signing in as one does not overwrite the other. Extra profiles that claim the founder role are demoted, except these two identities. The founder display name is rewritten to TronX on each request so a later edit cannot drift it. The chief executive path refuses to stamp a founder login into the CEO profile.
 
 | | Chief executive | Founder |
 |---|---|---|
-| Display name | Vides | Lance |
+| Display name | Vides | TronX |
 | Title | Founder & CEO | Founder |
 | Role in the product | CEO | Founder / Director |
 | Sign-in email | videshthota889@gmail.com | tronx.agency@gmail.com |
@@ -75,7 +75,7 @@ The sidebar is grouped by the job the person is doing, not by the order features
 | Clients | Clients, Leads, Sales | CEO, founder, executive assistant, manager |
 | Delivery | Tasks, Projects, Files, Meetings | Everyone |
 | People | Employees, Workflows, Teams, Onboarding | Workflows: executive office and managers. Onboarding: the executive desk |
-| Office | Chat, Inbox, Calendar, Finance, Admin, Analytics, Lance AI | Finance if they may view money. Admin if they update employees or may read the audit log |
+| Office | Chat, Inbox, Calendar, Finance, Admin, Analytics, TronX AI | Finance if they may view money. Admin if they update employees or may read the audit log |
 
 The header is Search, then Assign (or Add, if the person cannot assign), a meeting shortcut, appearance, and inbox. The person’s name and role sit in the sidebar, not as a second identity in the header. Search opens a command palette: jump to a place, assign work, or enroll someone, according to permission.
 
@@ -201,7 +201,7 @@ Reporting lines in the opening data: Maya Shah and Aisha Khan report to the CEO.
 
 ### 7.3 Executive onboarding
 
-Onboarding is a checklist with an owner, a due offset from the start, a category, and a link into the product. It is not a static page. The executive assistant runs the desk. The founder checklist starts when the founder is enrolled. The assistant checklist starts when the assistant is enrolled. A kickoff meeting is placed on the meetings list inside Lance. It is a Lance meeting, not a Google event created by the product.
+Onboarding is a checklist with an owner, a due offset from the start, a category, and a link into the product. It is not a static page. The executive assistant runs the desk. The founder checklist starts when the founder is enrolled. The assistant checklist starts when the assistant is enrolled. A kickoff meeting is placed on the meetings list inside TronX. It is a TronX meeting, not a Google event created by the product.
 
 Founder checklist, twelve steps. The day is an offset from the start.
 
@@ -280,7 +280,7 @@ On My Work those moves are verbs, not a row of status names: Start, Send for rev
 
 The task page has the same verbs, plus Log an update. A reviewer still approves or requests changes. The assignee, if they are not the reviewer, can still mark the work done from in review or from changes requested.
 
-Tasks can be viewed as a kanban board or as a list. A project has the same board. Each task can carry a checklist, comments, and time. A running timer can be started and stopped on the task. A manual time entry can also be added. Time is what Analytics later reports. There is no screen capture, key logging, or hidden monitoring. Lance only records work a person logs or moves: tasks, time entries, comments, and status.
+Tasks can be viewed as a kanban board or as a list. A project has the same board. Each task can carry a checklist, comments, and time. A running timer can be started and stopped on the task. A manual time entry can also be added. Time is what Analytics later reports. There is no screen capture, key logging, or hidden monitoring. TronX only records work a person logs or moves: tasks, time entries, comments, and status.
 
 Search, from the header or the command palette, matches tasks, projects, people (name, email, or employee code), files, messages in channels the person belongs to, and meetings they attend. People who may view leads also get leads and clients. Results respect the visibility rules in section 6.
 
@@ -373,7 +373,7 @@ If the built-in won-lead rule is enabled, marking the lead won does all of the f
 3. Issues three letters, status `issued`: welcome, thank-you, and invoice.
 4. Tells leadership that the lead is on the client desk and that the three letters exist.
 
-The invoice number is `LN-` plus the last four characters of the client identifier, in capitals. The amount is the lead value. The body names Lance, the client, and the requirement. Letters can be copied or opened with a mailto link. Status stays `issued`. This document does not describe them as sent.
+The invoice number is `LN-` plus the last four characters of the client identifier, in capitals. The amount is the lead value. The body names TronX, the client, and the requirement. Letters can be copied or opened with a mailto link. Status stays `issued`. This document does not describe them as sent.
 
 If that rule is paused, marking a lead won does not fall back to issuing the pack. The pause is honoured. If the automation store itself is missing, the product falls back to opening the client and issuing the pack directly, so a missing table does not silently drop onboarding.
 
@@ -494,7 +494,7 @@ Announcements are a separate company note. Sending one notifies every other acti
 
 ### 12.3 Calendar and meetings
 
-A meeting stores title, time, attendees, scope, status, and an optional Google Meet link. Scope is company, department, team, project, direct, or a selected set of people. Where the calendar connection is available, Lance can list calendars, search events, and read free/busy time. It cannot create the event and it cannot mint a Meet link. The person creates the room in Meet and pastes the URL. Settings shows whether Google Calendar is connected for the signed-in viewer. A kickoff written by onboarding is a Lance meeting.
+A meeting stores title, time, attendees, scope, status, and an optional Google Meet link. Scope is company, department, team, project, direct, or a selected set of people. Where the calendar connection is available, TronX can list calendars, search events, and read free/busy time. It cannot create the event and it cannot mint a Meet link. The person creates the room in Meet and pastes the URL. Settings shows whether Google Calendar is connected for the signed-in viewer. A kickoff written by onboarding is a TronX meeting.
 
 Google Drive, Gmail, Slack, and Microsoft Teams are not connected. The Integrations screen says they stay out until a connector exists. Credentials are never stored in the browser.
 
@@ -508,13 +508,13 @@ Settings has five tabs.
 | Appearance | Light, dark, or match the system. Accent: teal, ink, dusk, or sand. Density: comfortable or compact. Applied immediately and kept for that person. |
 | Security | Change password. The new password must be at least 8 characters. Other sessions are revoked when the platform supports it. Invitation is the verification path. Reset-by-email is not configured. Two-factor sign-in is not present. |
 | Integrations | Google Calendar read access, and an explicit statement that creating a Meet link is not available. |
-| Notifications | States that alerts are in-app only, and that Lance does not monitor the screen or the keyboard. |
+| Notifications | States that alerts are in-app only, and that TronX does not monitor the screen or the keyboard. |
 
 Signing out is available from Profile and from Security.
 
-### 12.5 Lance AI
+### 12.5 TronX AI
 
-The assistant answers from the workspace the signed-in person is allowed to see: projects, overdue work, blocked work, work due today, and workload. It does not widen visibility. If `XAI_API_KEY` is not configured, the screen says Lance AI is not available. It does not invent an answer.
+The assistant answers from the workspace the signed-in person is allowed to see: projects, overdue work, blocked work, work due today, and workload. It does not widen visibility. If `XAI_API_KEY` is not configured, the screen says TronX AI is not available. It does not invent an answer.
 
 ### 12.6 Admin
 
@@ -545,21 +545,21 @@ Fifteen people. All are full time and active in the opening data. TX-1014 is unu
 
 | Code | Name | Title | Role | Email | Place |
 |---|---|---|---|---|---|
-| TX-1000 | Lance | Founder | Founder | tronx.agency@gmail.com | Bengaluru |
+| TX-1000 | TronX | Founder | Founder | tronx.agency@gmail.com | Bengaluru |
 | TX-1001 | Vides | Founder & CEO | CEO | videshthota889@gmail.com | Bengaluru |
-| TX-1002 | Kiran Rao | Director, Finance & HR | Manager | kiran@lance.dev | Bengaluru |
-| TX-1003 | Maya Shah | Engineering Manager | Manager | maya@lance.dev | Bengaluru |
-| TX-1004 | Aisha Khan | Product Manager | Manager | aisha@lance.dev | Hyderabad |
-| TX-1005 | Prakash | Engineering Lead | Team lead | prakash@lance.dev | Bengaluru |
-| TX-1006 | Jordan Hale | Design Lead | Team lead | jordan@lance.dev | Remote |
-| TX-1007 | Hemanth | Backend Engineer | Employee | hemanth@lance.dev | Bengaluru |
-| TX-1008 | Infran | Full-stack Engineer | Employee | infran@lance.dev | Chennai |
-| TX-1009 | Harsha | Product Designer | Employee | harsha@lance.dev | Bengaluru |
-| TX-1010 | Faiziya | AI Engineer | Employee | faiziya@lance.dev | Bengaluru |
-| TX-1011 | Ravi | Frontend Engineer | Employee | ravi@lance.dev | Pune |
-| TX-1012 | Lena Ortiz | Operations Lead | Team lead | lena@lance.dev | Bengaluru |
-| TX-1013 | Noah Kim | Marketing Associate | Employee | noah@lance.dev | Remote |
-| TX-1015 | Meera Iyer | Executive Assistant | Executive assistant | meera@lance.dev | Bengaluru |
+| TX-1002 | Kiran Rao | Director, Finance & HR | Manager | kiran@tronx.dev | Bengaluru |
+| TX-1003 | Maya Shah | Engineering Manager | Manager | maya@tronx.dev | Bengaluru |
+| TX-1004 | Aisha Khan | Product Manager | Manager | aisha@tronx.dev | Hyderabad |
+| TX-1005 | Prakash | Engineering Lead | Team lead | prakash@tronx.dev | Bengaluru |
+| TX-1006 | Jordan Hale | Design Lead | Team lead | jordan@tronx.dev | Remote |
+| TX-1007 | Hemanth | Backend Engineer | Employee | hemanth@tronx.dev | Bengaluru |
+| TX-1008 | Infran | Full-stack Engineer | Employee | infran@tronx.dev | Chennai |
+| TX-1009 | Harsha | Product Designer | Employee | harsha@tronx.dev | Bengaluru |
+| TX-1010 | Faiziya | AI Engineer | Employee | faiziya@tronx.dev | Bengaluru |
+| TX-1011 | Ravi | Frontend Engineer | Employee | ravi@tronx.dev | Pune |
+| TX-1012 | Lena Ortiz | Operations Lead | Team lead | lena@tronx.dev | Bengaluru |
+| TX-1013 | Noah Kim | Marketing Associate | Employee | noah@tronx.dev | Remote |
+| TX-1015 | Meera Iyer | Executive Assistant | Executive assistant | meera@tronx.dev | Bengaluru |
 
 ## 14. Data model
 
@@ -583,7 +583,7 @@ SQL is applied in filename order from `migrations/`.
 | File | What it adds |
 |---|---|
 | `0001_auth.sql` | Sign-in tables |
-| `0002_tronx.sql` | Organisation, people, projects, tasks, chat, files, activity, audit. The filename is historical. The product name is Lance. Do not rename it. Applied migrations are recorded by filename |
+| `0002_tronx.sql` | Organisation, people, projects, tasks, chat, files, activity, audit. The filename is historical. The product name is TronX. Do not rename it. Applied migrations are recorded by filename |
 | `0003_org.sql` | Departments and announcements |
 | `0004_os.sql` | Meetings, participants, invitations |
 | `0005_presence.sql` | Typing presence |
@@ -641,7 +641,7 @@ Do not commit a `.env` file. On deploy, the platform supplies `DATABASE_URL` and
 ## 16. Rules that must not drift
 
 - Keep the two mailboxes. Do not merge the founder into the CEO, and do not rewrite either address.
-- The company name on screen is Lance. Do not restore an earlier name in labels, staff addresses, placeholders, or the assistant’s name.
+- The company name on screen is TronX. Do not restore an earlier name in labels, staff addresses, placeholders, or the assistant’s name.
 - Employee codes stay `TX-`.
 - Do not render rupee amounts on Home.
 - Do not describe an issued letter as delivered.

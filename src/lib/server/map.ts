@@ -2,6 +2,7 @@ import type {
   ActivityItem,
   Announcement,
   Attachment,
+  BusinessType,
   CalendarEvent,
   Channel,
   ChatMessage,
@@ -37,7 +38,16 @@ export function asNum(v: unknown): number {
 }
 
 export function mapOrg(r: Record<string, unknown>): Organization {
-  return { id: asString(r.id), name: asString(r.name), slug: asString(r.slug) };
+  const kind = asString(r.business_type, "software");
+  const businessType: BusinessType =
+    kind === "restaurant" || kind === "salon" || kind === "startup" || kind === "software" ? kind : "software";
+  return {
+    id: asString(r.id),
+    name: asString(r.name),
+    slug: asString(r.slug),
+    businessType,
+    city: asString(r.city),
+  };
 }
 
 function asRole(v: unknown): Role {

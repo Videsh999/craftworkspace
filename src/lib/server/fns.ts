@@ -1318,7 +1318,7 @@ export const inviteMember = createServerFn({ method: "POST" })
     const general = await sql`select id from channels where org_id = ${org.id} and name = ${"general"} limit 1`;
     if (general[0]) await sql`insert into channel_members (channel_id, profile_id) values (${general[0].id as string}, ${id}) on conflict do nothing`;
     await writeAudit(sql, org.id, me.id, "member.invited", "profile", id, `Invited ${name}`);
-    await notify(sql, org.id, id, "employee", "You're enrolled in Lance", `Your employee ID is ${code}. Sign in with ${email}.`, "/");
+    await notify(sql, org.id, id, "employee", "You're enrolled in TronX", `Your employee ID is ${code}. Sign in with ${email}.`, "/");
     return { id, employeeCode: code };
   });
 
@@ -1330,7 +1330,7 @@ export const askLanceAi = createServerFn({ method: "POST" })
     const prompt = data.prompt.trim();
     if (!prompt) return { ok: false as const, error: "Ask something first." };
     const apiKey = process.env.XAI_API_KEY;
-    if (!apiKey) return { ok: false as const, error: "Lance AI is not available in this environment." };
+    if (!apiKey) return { ok: false as const, error: "TronX AI is not available in this environment." };
 
     const today = new Date().toISOString().slice(0, 10);
     const visible = await visibleProfileIds(sql, org.id, me);
@@ -1367,7 +1367,7 @@ export const askLanceAi = createServerFn({ method: "POST" })
         )
       : await sql`select summary, created_at from activity_logs where org_id = ${org.id} order by created_at desc limit 12`;
     const memberFilter = visible ? members.filter((m) => visible.includes(String(m.id))) : members;
-    const system = `You are Lance AI, the internal operations assistant for ${org.name}.
+    const system = `You are TronX AI, the internal operations assistant for ${org.name}.
 Today is ${today}. The current user is ${me.displayName} (${me.role}, ${me.title}).
 Answer using only the workspace data below. Be concise, specific, and operational. Use markdown. Do not invent people or projects.
 Respect role permissions: never reveal information the current user is not authorized to access.
@@ -1395,7 +1395,7 @@ Recent activity: ${JSON.stringify(recent)}`;
         ],
       }),
     });
-    if (!res.ok) return { ok: false as const, error: `Lance AI is temporarily unavailable (${res.status}).` };
+    if (!res.ok) return { ok: false as const, error: `TronX AI is temporarily unavailable (${res.status}).` };
     const body = (await res.json()) as { choices?: { message?: { content?: string } }[] };
     return { ok: true as const, text: body.choices?.[0]?.message?.content ?? "No response." };
   });

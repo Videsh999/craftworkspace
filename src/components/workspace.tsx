@@ -49,7 +49,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
           </div>
         </div>
         <div className="flex-1 p-6">
-          <p className="text-sm text-muted-foreground">Loading Lance</p>
+          <p className="text-sm text-muted-foreground">Loading TronX</p>
           <Skeleton className="mt-6 h-8 w-48" />
           <div className="mt-6 grid gap-3 sm:grid-cols-3">
             <Skeleton className="h-28" />

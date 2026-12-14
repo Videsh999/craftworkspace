@@ -1,9 +1,11 @@
 import { useEffect, useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Video } from "lucide-react";
+import { toast } from "sonner";
 import type { ReactNode } from "react";
 import { askLanceAi, getDashboard, listClients, listMyClientWork } from "@/lib/server/fns";
+import { clockIn, clockOut, getMyDesk } from "@/lib/server/platform";
 import { AssignWorkDialog } from "@/components/assign-work";
 import { EmptyState, PageHeader, Surface } from "@/components/marks";
 import { Button } from "@/components/ui/button";
@@ -12,13 +14,24 @@ import { useWorkspace } from "@/components/workspace";
 import { hasPerm, isExecOffice } from "@/lib/permissions";
 import { readRecent, type RecentView } from "@/lib/recent";
 import { CLIENT_STATUS_LABEL } from "@/lib/types";
-import { firstName, formatShortDate, greetingForHour, relativeTime } from "@/lib/utils";
+import { firstName, formatInr, formatShortDate, greetingForHour, relativeTime } from "@/lib/utils";
 
 export const Route = createFileRoute("/_app/")({ component: DashboardPage });
 
 function DashboardPage() {
   const { me, members } = useWorkspace();
   const dash = useQuery({ queryKey: ["dashboard"], queryFn: () => getDashboard(), refetchInterval: 20_000 });
+  const desk = useQuery({ queryKey: ["my-desk"], queryFn: () => getMyDesk(), refetchInterval: 20_000 });
+  const qc = useQueryClient();
+  const punch = useMutation({
+    mutationFn: (inn: boolean) => (inn ? clockIn({ data: { note: "" } }) : clockOut()),
+    onSuccess: async (_res, inn) => {
+      toast.success(inn ? "Clocked in" : "Clocked out");
+      await qc.invalidateQueries({ queryKey: ["my-desk"] });
+      await qc.invalidateQueries({ queryKey: ["attendance"] });
+    },
+    onError: (err) => toast.error(err.message),
+  });
   const [recent, setRecent] = useState<RecentView[]>([]);
   const hour = new Date().getHours();
   useEffect(() => {
@@ -48,16 +61,51 @@ function DashboardPage() {
       <PageHeader
         eyebrow="Today"
         title={`${greetingForHour(hour)}, ${firstName(me.displayName)}`}
-        description={me.role === "employee" ? "One next step. Then the work that is yours." : "What needs you, then who can take the rest."}
+        description={
+          me.role === "employee"
+            ? "Your shift, your pay, and the next piece of work."
+            : me.role === "manager" || me.role === "team_lead"
+              ? "Who is on shift, what the team still owes, and what is blocked."
+              : "The business: people, pay still to give, and what needs a decision."
+        }
         actions={<RoleActions role={me.role} />}
       />
 
+      {desk.data ? (
+        <div className="grid gap-3 sm:grid-cols-3">
+          <div className="rounded-2xl border border-border bg-card p-4">
+            <p className="text-xs text-muted-foreground">Shift</p>
+            <p className="mt-1 font-medium">{desk.data.clockedIn ? "You are in" : "You are out"}</p>
+            <p className="text-xs text-muted-foreground">
+              {Math.floor(desk.data.monthMinutes / 60)}h {desk.data.monthMinutes % 60}m this month
+            </p>
+            <Button className="mt-3" size="sm" disabled={punch.isPending} onClick={() => punch.mutate(!desk.data?.clockedIn)}>
+              {desk.data.clockedIn ? "Clock out" : "Clock in"}
+            </Button>
+          </div>
+          <Link to="/pay" className="rounded-2xl border border-border bg-card p-4 hover:bg-accent/40">
+            <p className="text-xs text-muted-foreground">{me.role === "employee" ? "Left for you" : desk.data.remaining >= 0 ? "Still to give" : "Paid ahead"}</p>
+            <p className="mt-1 font-medium">{formatInr(Math.abs(desk.data.remaining))}</p>
+            <p className="text-xs text-muted-foreground">{formatInr(desk.data.paidThisMonth)} paid of {formatInr(desk.data.monthlyPay)}</p>
+          </Link>
+          <Link to="/self" className="rounded-2xl border border-border bg-card p-4 hover:bg-accent/40">
+            <p className="text-xs text-muted-foreground">Work this month</p>
+            <p className="mt-1 font-medium">{desk.data.performance == null ? "No work yet" : `${desk.data.performance}%`}</p>
+            <p className="text-xs text-muted-foreground">
+              {desk.data.assigned === 0 ? "Ask for leave on My desk" : `${desk.data.completed} of ${desk.data.assigned} finished`}
+            </p>
+          </Link>
+        </div>
+      ) : null}
+
+      {me.role === "employee" ? null : (
       <Briefing
         data={d}
         executive={executive}
         ops={ops}
         live={dash.isFetching ? "Updating…" : `Updated ${relativeTime(new Date(dash.dataUpdatedAt).toISOString())}`}
       />
+      )}
 
       <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1.7fr)_minmax(15rem,0.85fr)]">
         <div className="space-y-6">
@@ -375,7 +423,7 @@ function Briefing({
         res.ok
           ? res.text
           : res.error.includes("not available")
-            ? "Lance AI is not connected. The briefing above is still calculated from the records."
+            ? "TronX AI is not connected. The briefing above is still calculated from the records."
             : res.error,
       );
     },
@@ -415,7 +463,7 @@ function Briefing({
           onClick={() => explain.mutate()}
           className="rounded-full border border-border px-3 py-1 text-xs hover:bg-accent disabled:opacity-50"
         >
-          {explain.isPending ? "Asking Lance…" : "Explain with Lance"}
+          {explain.isPending ? "Asking TronX…" : "Explain with TronX"}
         </button>
         <Link to="/analytics" className="rounded-full border border-border px-3 py-1 text-xs hover:bg-accent">
           Analytics

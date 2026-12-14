@@ -14,7 +14,7 @@ import { CHUNK_BOOT_SCRIPT } from "@/lib/error-component";
 import { createServerFn } from "@tanstack/react-start";
 import appCss from "../styles.css?url";
 
-const APP_NAME = "Lance Workspace";
+const APP_NAME = "TronX Workspace";
 
 const fetchSessionUser = createServerFn({ method: "GET" }).handler(async () => {
   const { getSessionUser } = await import("@/lib/auth/verify.server");
@@ -32,7 +32,7 @@ export const Route = createRootRoute({
       { name: "theme-color", content: "#12110f" },
       {
         name: "description",
-        content: "Lance Workspace — the internal operating system for people, clients, projects and work.",
+        content: "TronX Workspace — the internal operating system for people, clients, projects and work.",
       },
     ],
     links: [

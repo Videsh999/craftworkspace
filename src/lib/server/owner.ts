@@ -11,7 +11,7 @@ export const OWNER = {
 
 /** Canonical Founder seat — agency inbox with full founder access. */
 export const FOUNDER = {
-  name: "Lance",
+  name: "TronX",
   email: "tronx.agency@gmail.com",
   phone: "6305003695",
   title: "Founder",

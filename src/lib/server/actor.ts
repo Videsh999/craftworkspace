@@ -85,26 +85,32 @@ async function ensureActorInner(userId: string): Promise<Actor> {
   const founderLogin = isFounderEmail(identity.email);
 
   const existing = await sql`select * from profiles where user_id = ${userId} limit 1`;
-  const orgs = await sql`select * from organizations limit 1`;
-  await sql`update organizations set name = ${"Lance"}, slug = ${"lance"} where name = ${"TRONX"} or slug = ${"tronx"}`;
-  if (orgs[0] && (String(orgs[0].name) === "TRONX" || String(orgs[0].slug) === "tronx")) {
-    orgs[0].name = "Lance";
-    orgs[0].slug = "lance";
+  const orgs = await sql`select * from organizations order by case when id = ${"org_tronx"} or slug = ${"tronx"} then 0 else 1 end, created_at limit 1`;
+  await sql`update organizations set name = ${"TronX"}, slug = ${"tronx"}
+    where name = ${"Lance"} or name = ${"Tronx"} or name = ${"TRONX"} or slug = ${"lance"} or slug = ${"tronx"}`;
+  if (orgs[0] && (["Lance", "Tronx", "TRONX", "TronX"].includes(String(orgs[0].name)) || ["lance", "tronx"].includes(String(orgs[0].slug)))) {
+    orgs[0].name = "TronX";
+    orgs[0].slug = "tronx";
   }
-  await sql`update profiles set bio = replace(bio, ${"TRONX"}, ${"Lance"}) where bio like ${"%TRONX%"}`;
+  await sql`update profiles set bio = replace(replace(replace(bio, ${"TRONX"}, ${"TronX"}), ${"Tronx"}, ${"TronX"}), ${"Lance"}, ${"TronX"})
+    where bio like ${"%TRONX%"} or bio like ${"%Tronx%"} or bio like ${"%Lance%"}`;
   try {
     await sql`update profiles set
-      email = replace(email, ${"@tronx.dev"}, ${"@lance.dev"}),
-      work_email = replace(coalesce(work_email, ''), ${"@tronx.dev"}, ${"@lance.dev"})
-      where coalesce(email, '') ilike ${"%@tronx.dev"} or coalesce(work_email, '') ilike ${"%@tronx.dev"}`;
-    await sql`update profiles set display_name = ${"Lance"}, username = ${"founder"}
-      where display_name ilike ${"%tronx%"} or username ilike ${"%tronx%"}`;
-    await sql`update profiles set bio = ${"Founder seat for Lance. Pipeline, people and the company."}
+      email = replace(email, ${"@lance.dev"}, ${"@tronx.dev"}),
+      work_email = replace(coalesce(work_email, ''), ${"@lance.dev"}, ${"@tronx.dev"})
+      where coalesce(email, '') ilike ${"%@lance.dev"} or coalesce(work_email, '') ilike ${"%@lance.dev"}`;
+    await sql`update "user" set email = replace(email, ${"@lance.dev"}, ${"@tronx.dev"}) where email ilike ${"%@lance.dev"}`;
+    await sql`update profiles set display_name = ${FOUNDER.name}
+      where (display_name = ${"Lance"} or display_name = ${"Tronx"}) and (id = ${"seed_founder"} or lower(coalesce(email, '')) = ${FOUNDER.email})`;
+    await sql`update profiles set bio = ${"Founder seat for TronX. Pipeline, people and the company."}
       where id = ${"seed_founder"} or lower(coalesce(email, '')) = ${"tronx.agency@gmail.com"}`;
-    await sql`update activity_logs set summary = replace(summary, ${"TRONX"}, ${"Lance"}) where summary like ${"%TRONX%"}`;
-    await sql`update audit_logs set summary = replace(summary, ${"TRONX"}, ${"Lance"}) where summary like ${"%TRONX%"}`;
-    await sql`update notifications set title = replace(title, ${"TRONX"}, ${"Lance"}), body = replace(replace(body, ${"TRONX"}, ${"Lance"}), ${"@tronx.dev"}, ${"@lance.dev"})
-      where title like ${"%TRONX%"} or body like ${"%TRONX%"} or body like ${"%tronx.dev%"}`;
+    await sql`update activity_logs set summary = replace(replace(replace(summary, ${"TRONX"}, ${"TronX"}), ${"Tronx"}, ${"TronX"}), ${"Lance"}, ${"TronX"})
+      where summary like ${"%TRONX%"} or summary like ${"%Tronx%"} or summary like ${"%Lance%"}`;
+    await sql`update audit_logs set summary = replace(replace(replace(summary, ${"TRONX"}, ${"TronX"}), ${"Tronx"}, ${"TronX"}), ${"Lance"}, ${"TronX"})
+      where summary like ${"%TRONX%"} or summary like ${"%Tronx%"} or summary like ${"%Lance%"}`;
+    await sql`update notifications set title = replace(replace(replace(title, ${"TRONX"}, ${"TronX"}), ${"Tronx"}, ${"TronX"}), ${"Lance"}, ${"TronX"}),
+      body = replace(replace(replace(body, ${"TRONX"}, ${"TronX"}), ${"Tronx"}, ${"TronX"}), ${"Lance"}, ${"TronX"})
+      where title like ${"%TRONX%"} or title like ${"%Tronx%"} or title like ${"%Lance%"} or body like ${"%TRONX%"} or body like ${"%Tronx%"} or body like ${"%Lance%"}`;
   } catch {
     /* older records */
   }
@@ -187,7 +193,7 @@ async function ensureActorInner(userId: string): Promise<Actor> {
   if (!orgs[0]) {
     const orgId = "org_tronx";
     const profileId = userId;
-    await sql`insert into organizations (id, name, slug) values (${orgId}, ${"Lance"}, ${"lance"})`;
+    await sql`insert into organizations (id, name, slug) values (${orgId}, ${"TronX"}, ${"tronx"})`;
     await sql`insert into profiles (
       id, org_id, user_id, email, work_email, display_name, title, role, avatar_key,
       employee_code, phone, employment_type, location, joining_date, last_seen_at, username, status
@@ -205,20 +211,22 @@ async function ensureActorInner(userId: string): Promise<Actor> {
 
   const orgId = String(orgs[0].id);
   if (email) {
-    const claim = await sql`select * from profiles where org_id = ${orgId} and user_id is null and (
+    const claim = await sql`select * from profiles where user_id is null and (
       lower(coalesce(email, '')) = ${email.toLowerCase()}
       or lower(coalesce(work_email, '')) = ${email.toLowerCase()}
     ) limit 1`;
     if (claim[0]) {
-      if (isFounderEmail(email) || String(claim[0].role) === "founder") {
+      const claimOrg = (await sql`select * from organizations where id = ${claim[0].org_id as string}`)[0];
+      if (!claimOrg) throw new Error("This invitation no longer has a business.");
+      if (isFounderEmail(email)) {
         await stampFounder(sql, String(claim[0].id), userId);
-      } else if (String(claim[0].role) === "ceo" || ownerLogin) {
+      } else if (ownerLogin && String(claim[0].org_id) === orgId) {
         await stampOwner(sql, String(claim[0].id), userId);
       } else {
         await sql`update profiles set user_id = ${userId}, status = ${"active"}, last_seen_at = now() where id = ${claim[0].id as string}`;
       }
       const me = (await sql`select * from profiles where id = ${String(claim[0].id)}`)[0]!;
-      return { sql, me: mapProfile(me), org: mapOrg(orgs[0]) };
+      return { sql, me: mapProfile(me), org: mapOrg(claimOrg) };
     }
   }
 

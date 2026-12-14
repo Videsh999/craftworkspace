@@ -1,3 +1,12 @@
+export const BUSINESS_TYPES = ["software", "restaurant", "salon", "startup"] as const;
+export type BusinessType = (typeof BUSINESS_TYPES)[number];
+
+export const BUSINESS_TYPE_LABEL: Record<BusinessType, string> = {
+  software: "Software",
+  restaurant: "Restaurant",
+  salon: "Salon",
+  startup: "Startup",
+};
 export const ROLES = ["ceo", "founder", "executive_assistant", "manager", "team_lead", "employee"] as const;
 export type Role = (typeof ROLES)[number];
 
@@ -88,6 +97,8 @@ export type Organization = {
   id: string;
   name: string;
   slug: string;
+  businessType: BusinessType;
+  city: string;
 };
 
 export type Team = {

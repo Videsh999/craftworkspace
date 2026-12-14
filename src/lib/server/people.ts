@@ -126,7 +126,7 @@ export const enrollEmployee = createServerFn({ method: "POST" })
       org.id,
       id,
       "employee",
-      "You're enrolled in Lance",
+      "You're enrolled in TronX",
       `Welcome ${name}. Your employee ID is ${code}. Open your invitation to create a password.`,
       `/invite/${token}`,
     );

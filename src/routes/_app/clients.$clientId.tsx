@@ -213,7 +213,7 @@ function ClientPage() {
                   </Select>
                 </div>
                 <div className="space-y-1.5">
-                  <Label htmlFor="ownerId" title="The Lance team member responsible for this client relationship.">
+                  <Label htmlFor="ownerId" title="The TronX team member responsible for this client relationship.">
                     Relationship owner
                   </Label>
                   <Select id="ownerId" name="ownerId" defaultValue={client.ownerId ?? ""} disabled={!canManage}>
@@ -332,7 +332,7 @@ function ClientPage() {
           <Surface className="p-5">
             <h2 className="font-display text-base font-semibold">Notes issued</h2>
             <p className="mt-1 text-sm text-muted-foreground">
-              Welcome, thank-you and invoice are issued the moment onboarding starts. Copy or open mail — Lance does not send email from the server.
+              Welcome, thank-you and invoice are issued the moment onboarding starts. Copy or open mail — TronX does not send email from the server.
             </p>
             <ul className="mt-4 space-y-4">
               {letters.map((note) => (

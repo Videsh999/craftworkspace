@@ -141,7 +141,7 @@ export function AppErrorComponent({ error }: ErrorComponentProps) {
     void recoverFromChunk(error).catch(() => setReloading(false));
   }, [stale]);
 
-  const title = stale ? "Lance was updated" : "Something went wrong";
+  const title = stale ? "TronX was updated" : "Something went wrong";
   const detail = stale
     ? "Please reload the workspace."
     : "An unexpected error occurred. Try reloading the page.";
@@ -156,7 +156,7 @@ export function AppErrorComponent({ error }: ErrorComponentProps) {
       <span className="text-red-500" aria-hidden="true">
         <TriangleAlert className="size-10" strokeWidth={2} />
       </span>
-      <h1 className="text-lg font-semibold">{reloading ? "Reloading Lance" : title}</h1>
+      <h1 className="text-lg font-semibold">{reloading ? "Reloading TronX" : title}</h1>
       <p className="max-w-md text-sm text-zinc-500 dark:text-zinc-400">
         {reloading ? "Loading the latest workspace." : detail}
       </p>
@@ -170,7 +170,7 @@ export function AppErrorComponent({ error }: ErrorComponentProps) {
             void recoverFromChunk(error).catch(() => setReloading(false));
           }}
         >
-          {stale ? "Reload Lance" : "Reload"}
+          {stale ? "Reload TronX" : "Reload"}
         </button>
       ) : null}
     </main>

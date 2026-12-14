@@ -194,7 +194,7 @@ function AddClientDialog() {
         {step === 1 ? (
           <div className="mt-4 space-y-3">
             <div>
-              <Label htmlFor="client-owner" title="The Lance team member responsible for this client relationship.">
+              <Label htmlFor="client-owner" title="The TronX team member responsible for this client relationship.">
                 Relationship owner
               </Label>
               <Select id="client-owner" value={ownerId} onChange={(e) => setOwnerId(e.target.value)} className="mt-1">

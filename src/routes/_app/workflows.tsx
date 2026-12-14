@@ -193,7 +193,7 @@ function WorkflowsPage() {
         <h2 className="font-display text-base font-semibold">Run history</h2>
         {runs.length === 0 ? (
           <p className="mt-3 text-sm text-muted-foreground">
-            Nothing has fired yet. Overdue follow-ups are checked when you open Lance. Mark a lead won, or finish a client’s work, and the run lands here.
+            Nothing has fired yet. Overdue follow-ups are checked when you open TronX. Mark a lead won, or finish a client’s work, and the run lands here.
           </p>
         ) : (
           <ul className="mt-4 divide-y divide-border">
@@ -364,7 +364,7 @@ function NewWorkflowDialog({
           ) : null}
           {actions.includes("draft_followup") ? (
             <p className="text-sm text-muted-foreground">
-              Lance AI writes the note from the client record — work, requirements, and recent notes. No prices. It is stored as issued, not emailed. If there is no client yet, this step does nothing. If AI is unavailable, no note is stored and the run says why.
+              TronX AI writes the note from the client record — work, requirements, and recent notes. No prices. It is stored as issued, not emailed. If there is no client yet, this step does nothing. If AI is unavailable, no note is stored and the run says why.
             </p>
           ) : null}
           <div className="flex justify-end gap-2 pt-2">

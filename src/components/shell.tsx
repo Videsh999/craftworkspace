@@ -6,6 +6,8 @@ import {
   Building2,
   CalendarDays,
   ClipboardCheck,
+  Clock,
+  Crown,
   FolderKanban,
   Inbox,
   ChevronDown,
@@ -19,13 +21,16 @@ import {
   SquareCheckBig,
   Timer,
   Users,
+  Wallet,
   Files,
   ChartNoAxesCombined,
   Briefcase,
   Video,
+  Store,
   Target,
   IndianRupee,
   Handshake,
+  IdCard,
   NotebookPen,
   Workflow,
 } from "lucide-react";
@@ -33,9 +38,10 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { UserButton } from "@/lib/auth/gates";
 import { googleMeetHref } from "@/lib/meet";
+import { isOwnerEmail } from "@/lib/server/owner";
+import { BUSINESS_TYPE_LABEL, ROLE_LABEL } from "@/lib/types";
 import { listNotifications, markNotificationsRead, respondToMeeting, stopTimer } from "@/lib/server/fns";
 import { canAutomate, hasPerm, isExecOffice } from "@/lib/permissions";
-import { ROLE_LABEL } from "@/lib/types";
 import { cn, firstName, parseAppHref, relativeTime } from "@/lib/utils";
 import { CommandPalette } from "./command-palette";
 import { AssignWorkDialog } from "./assign-work";
@@ -71,59 +77,110 @@ export function AppShell() {
   const showOnboarding = isExecOffice(me.role) || openOnboardingCount > 0;
   const commercial = hasPerm(me.role, "lead.view");
   const canAssign = hasPerm(me.role, "task.assign");
-  const groups: { label: string; items: { to: string; label: string; icon: typeof LayoutDashboard }[] }[] = [
-    {
-      label: "Today",
-      items: [
-        { to: "/", label: "Home", icon: LayoutDashboard },
-        { to: "/my-work", label: "My Work", icon: Briefcase },
-      ],
-    },
-    ...(commercial
-      ? [
-          {
-            label: "Clients",
-            items: [
-              { to: "/clients", label: "Clients", icon: Handshake },
-              { to: "/leads", label: "Leads", icon: Target },
-              { to: "/sales", label: "Sales", icon: NotebookPen },
-            ],
-          },
-        ]
-      : []),
-    {
-      label: "Delivery",
-      items: [
-        { to: "/tasks", label: "Tasks", icon: SquareCheckBig },
-        { to: "/projects", label: "Projects", icon: FolderKanban },
-        { to: "/files", label: "Files", icon: Files },
-        { to: "/meetings", label: "Meetings", icon: Video },
-      ],
-    },
-    {
-      label: "People",
-      items: [
-        { to: "/employees", label: "Employees", icon: Users },
-        ...(canAutomate(me.role) ? [{ to: "/workflows", label: "Workflows", icon: Workflow }] : []),
-        { to: "/teams", label: "Teams", icon: Building2 },
-        ...(showOnboarding ? [{ to: "/onboarding", label: "Onboarding", icon: ClipboardCheck }] : []),
-      ],
-    },
-    {
-      label: "Office",
-      items: [
-        { to: "/chat", label: "Chat", icon: MessageSquare },
-        { to: "/inbox", label: "Inbox", icon: Inbox },
-        { to: "/calendar", label: "Calendar", icon: CalendarDays },
-        ...(hasPerm(me.role, "finance.view") ? [{ to: "/finance", label: "Finance", icon: IndianRupee }] : []),
-        ...(hasPerm(me.role, "employee.update") || hasPerm(me.role, "admin.audit_logs")
-          ? [{ to: "/admin", label: "Admin", icon: Shield }]
-          : []),
-        { to: "/analytics", label: "Analytics", icon: ChartNoAxesCombined },
-        { to: "/ai", label: "Lance AI", icon: Bot },
-      ],
-    },
+  const floor = org.businessType === "restaurant" || org.businessType === "salon";
+  const exec = isExecOffice(me.role);
+  const manager = me.role === "manager";
+  const lead = me.role === "team_lead";
+  const today = [
+    { to: "/", label: "Home", icon: LayoutDashboard },
+    { to: "/self", label: "My desk", icon: IdCard },
+    { to: "/time", label: "Clock", icon: Clock },
+    { to: "/pay", label: "Pay", icon: Wallet },
   ];
+  const groups: { label: string; items: { to: string; label: string; icon: typeof LayoutDashboard }[] }[] =
+    !exec && !manager
+      ? [
+          { label: "Today", items: [...today, { to: "/my-work", label: "My work", icon: Briefcase }] },
+          ...(floor
+            ? [{ label: "Sales", items: [{ to: "/floor", label: org.businessType === "salon" ? "Chair book" : "Floor book", icon: Store }] }]
+            : []),
+          { label: "Work", items: lead ? [{ to: "/tasks", label: "Tasks", icon: SquareCheckBig }, { to: "/meetings", label: "Meetings", icon: Video }] : [{ to: "/meetings", label: "Meetings", icon: Video }] },
+          { label: "Messages", items: [{ to: "/inbox", label: "Inbox", icon: Inbox }, { to: "/chat", label: "Chat", icon: MessageSquare }] },
+        ]
+      : manager
+        ? [
+            { label: "Today", items: today },
+            ...(floor
+              ? [{ label: "Sales", items: [{ to: "/floor", label: org.businessType === "salon" ? "Chair book" : "Floor book", icon: Store }] }]
+              : []),
+            {
+              label: "Team",
+              items: [
+                { to: "/employees", label: "People", icon: Users },
+                { to: "/teams", label: "Teams", icon: Building2 },
+                { to: "/tasks", label: "Tasks", icon: SquareCheckBig },
+                { to: "/meetings", label: "Meetings", icon: Video },
+              ],
+            },
+            {
+              label: "Messages",
+              items: [
+                { to: "/inbox", label: "Inbox", icon: Inbox },
+                { to: "/chat", label: "Chat", icon: MessageSquare },
+                { to: "/calendar", label: "Calendar", icon: CalendarDays },
+              ],
+            },
+          ]
+        : [
+            { label: "Today", items: [...today, { to: "/my-work", label: "My work", icon: Briefcase }] },
+            ...(isOwnerEmail(me.email) || floor
+              ? [
+                  {
+                    label: "Business",
+                    items: [
+                      ...(isOwnerEmail(me.email) ? [{ to: "/platform", label: "Platform", icon: Crown }] : []),
+                      ...(floor
+                        ? [{ to: "/floor", label: org.businessType === "salon" ? "Chair book" : "Floor book", icon: Store }]
+                        : []),
+                    ],
+                  },
+                ]
+              : []),
+            ...(commercial
+              ? [
+                  {
+                    label: "Clients",
+                    items: [
+                      { to: "/clients", label: "Clients", icon: Handshake },
+                      { to: "/leads", label: "Leads", icon: Target },
+                      { to: "/sales", label: "Sales", icon: NotebookPen },
+                    ],
+                  },
+                ]
+              : []),
+            {
+              label: "Work",
+              items: [
+                { to: "/tasks", label: "Tasks", icon: SquareCheckBig },
+                { to: "/projects", label: "Projects", icon: FolderKanban },
+                { to: "/files", label: "Files", icon: Files },
+                { to: "/meetings", label: "Meetings", icon: Video },
+              ],
+            },
+            {
+              label: "People",
+              items: [
+                { to: "/employees", label: "People", icon: Users },
+                ...(canAutomate(me.role) ? [{ to: "/workflows", label: "Workflows", icon: Workflow }] : []),
+                { to: "/teams", label: "Teams", icon: Building2 },
+                ...(showOnboarding ? [{ to: "/onboarding", label: "Onboarding", icon: ClipboardCheck }] : []),
+              ],
+            },
+            {
+              label: "Office",
+              items: [
+                { to: "/chat", label: "Chat", icon: MessageSquare },
+                { to: "/inbox", label: "Inbox", icon: Inbox },
+                { to: "/calendar", label: "Calendar", icon: CalendarDays },
+                ...(hasPerm(me.role, "finance.view") ? [{ to: "/finance", label: "Finance", icon: IndianRupee }] : []),
+                ...(hasPerm(me.role, "employee.update") || hasPerm(me.role, "admin.audit_logs")
+                  ? [{ to: "/admin", label: "Admin", icon: Shield }]
+                  : []),
+                { to: "/analytics", label: "Analytics", icon: ChartNoAxesCombined },
+                { to: "/ai", label: "TronX AI", icon: Bot },
+              ],
+            },
+          ];
 
   const [closedNav, setClosedNav] = useState<string[]>([]);
   useEffect(() => {
@@ -205,7 +262,10 @@ export function AppShell() {
         <div className="flex h-16 items-center gap-2 px-4">
           <LogoMark />
           <div className="min-w-0">
-            <p className="font-display text-sm font-semibold tracking-tight">{org.name}</p>
+            <p className="font-display text-sm font-semibold tracking-tight">TronX</p>
+            <p className="truncate text-[11px] text-muted-foreground">
+              {org.name === "TronX" ? BUSINESS_TYPE_LABEL[org.businessType] : `${org.name} · ${BUSINESS_TYPE_LABEL[org.businessType]}`}
+            </p>
           </div>
         </div>
         <div className="flex-1 overflow-y-auto no-scrollbar">{nav}</div>
@@ -310,7 +370,8 @@ export function AppShell() {
 
       <nav className="mobile-tabs fixed inset-x-0 bottom-0 z-[60] grid grid-cols-5 border-t border-border bg-background pb-[env(safe-area-inset-bottom)] md:hidden">
         <MobileTab to="/" icon={LayoutDashboard} label="Home" active={pathname === "/"} />
-        <MobileTab to="/my-work" icon={Briefcase} label="Work" active={pathname.startsWith("/my-work")} />
+        <MobileTab to="/time" icon={Clock} label="Clock" active={pathname.startsWith("/time")} />
+        <MobileTab to="/self" icon={IdCard} label="Desk" active={pathname.startsWith("/self")} />
         <MobileTab to="/inbox" icon={Inbox} label="Inbox" active={pathname.startsWith("/inbox")} badge={unreadNotifications} />
         <button
           type="button"
@@ -471,7 +532,7 @@ export function LogoMark() {
   return (
     <span className="grid size-8 place-items-center rounded-lg bg-primary text-primary-foreground">
       <svg viewBox="0 0 24 24" className="size-4" aria-hidden="true">
-        <path fill="currentColor" d="M5 4h4v12h10v4H5z" />
+        <path fill="currentColor" d="M3 4h18v4h-6v12h-6V8H3z" />
       </svg>
     </span>
   );

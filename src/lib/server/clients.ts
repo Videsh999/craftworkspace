@@ -85,20 +85,20 @@ function lettersFor(input: {
   return [
     {
       kind: "welcome",
-      subject: `Welcome to Lance — ${who}`,
-      body: `Dear ${input.name},\n\nWelcome to Lance. ${who} is now on our client desk, and this note is issued the moment onboarding starts.\n\nWhat we are taking on:\n${req}\n\nYou will see progress, open requirements, and the next step in one place. Reply to this note with anything we should add before work moves.\n\n— Lance`,
+      subject: `Welcome to TronX — ${who}`,
+      body: `Dear ${input.name},\n\nWelcome to TronX. ${who} is now on our client desk, and this note is issued the moment onboarding starts.\n\nWhat we are taking on:\n${req}\n\nYou will see progress, open requirements, and the next step in one place. Reply to this note with anything we should add before work moves.\n\n— TronX`,
       amount: null,
     },
     {
       kind: "thanks",
       subject: `Thank you, ${input.name}`,
-      body: `Dear ${input.name},\n\nThank you for trusting Lance with ${who}.\n\nYour welcome note and first invoice are issued with this onboarding. We will follow the work as it is done — requirement by requirement — and keep you current without waiting for a monthly pack.\n\n— Lance`,
+      body: `Dear ${input.name},\n\nThank you for trusting TronX with ${who}.\n\nYour welcome note and first invoice are issued with this onboarding. We will follow the work as it is done — requirement by requirement — and keep you current without waiting for a monthly pack.\n\n— TronX`,
       amount: null,
     },
     {
       kind: "invoice",
       subject: `Invoice ${input.invoiceNo} — ${who}`,
-      body: `Lance\nInvoice ${input.invoiceNo}\nIssued immediately\n\nBill to: ${input.name}${input.company ? `, ${input.company}` : ""}\nFor: ${req}\nAmount: ${input.amount > 0 ? formatInr(input.amount) : "To be confirmed"}\nStatus: Issued\n\nThis invoice is part of the onboarding pack. Payment tracking lives in Finance.\n\n— Lance`,
+      body: `TronX\nInvoice ${input.invoiceNo}\nIssued immediately\n\nBill to: ${input.name}${input.company ? `, ${input.company}` : ""}\nFor: ${req}\nAmount: ${input.amount > 0 ? formatInr(input.amount) : "To be confirmed"}\nStatus: Issued\n\nThis invoice is part of the onboarding pack. Payment tracking lives in Finance.\n\n— TronX`,
       amount: input.amount > 0 ? input.amount : null,
     },
   ];
