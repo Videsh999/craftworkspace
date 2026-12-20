@@ -45,7 +45,7 @@ function PlatformPage() {
       <PageHeader
         eyebrow="Platform"
         title="Businesses"
-        description="Open a portal for a restaurant, a salon, a software company or a startup. The owner you name signs in with that email and becomes the admin of that business. They enroll their own CEO, managers and employees."
+        description="Open a company on Craft. Name the owner, and they sign in to run people, attendance, leave, and pay. You keep the platform."
       />
       <Surface className="p-5">
         <h2 className="font-display text-base font-semibold">Open a portal</h2>
@@ -84,11 +84,11 @@ function PlatformPage() {
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="biz-owner">Owner</Label>
-            <Input id="biz-owner" name="ownerName" required placeholder="Anita Rao" />
+            <Input id="biz-owner" name="ownerName" placeholder="Leave empty to keep it yourself" />
           </div>
           <div className="space-y-1.5 sm:col-span-2">
             <Label htmlFor="biz-email">Owner email</Label>
-            <Input id="biz-email" name="ownerEmail" type="email" required placeholder="anita@spicehouse.com" />
+            <Input id="biz-email" name="ownerEmail" type="email" placeholder="Leave empty to keep it yourself" />
           </div>
           <Button type="submit" disabled={create.isPending} className="sm:col-span-2 sm:w-fit">
             Open portal

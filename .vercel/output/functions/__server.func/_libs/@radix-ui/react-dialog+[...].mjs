@@ -1905,4 +1905,4 @@ function getState(open) {
 }
 __name(getState, "getState");
 //#endregion
-export { DialogPortal as a, Portal as c, useId as d, useCallbackRef$1 as f, Primitive as h, DialogOverlay as i, DismissableLayer as l, useLayoutEffect2 as m, DialogClose as n, DialogTitle as o, Presence as p, DialogContent as r, DialogTrigger as s, Dialog as t, useControllableState as u };
+export { Presence as _, DialogPortal as a, dispatchDiscreteCustomEvent as b, hideOthers as c, FocusScope as d, Portal as f, useCallbackRef$1 as g, useId as h, DialogOverlay as i, ReactRemoveScroll as l, useControllableState as m, DialogClose as n, DialogTitle as o, DismissableLayer as p, DialogContent as r, DialogTrigger as s, Dialog as t, useFocusGuards as u, useLayoutEffect2 as v, Primitive as y };

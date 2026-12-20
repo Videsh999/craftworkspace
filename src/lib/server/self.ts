@@ -5,11 +5,31 @@ import type { Role } from "@/lib/types";
 import { nid } from "@/lib/utils";
 import { ensureActor, notify } from "./actor";
 
-const ALLOWANCE = { casual: 12, sick: 8, unpaid: 0 } as const;
+const ALLOWANCE = {
+  casual: 12,
+  sick: 8,
+  vacation: 10,
+  bereavement: 3,
+  marriage: 5,
+  parental: 10,
+  birthday: 1,
+  unpaid: 0,
+} as const;
 type LeaveKind = keyof typeof ALLOWANCE;
 
+export const LEAVE_LABEL: Record<LeaveKind, string> = {
+  casual: "Casual",
+  sick: "Sick",
+  vacation: "Vacation",
+  bereavement: "Bereavement",
+  marriage: "Marriage",
+  parental: "Parental",
+  birthday: "Birthday",
+  unpaid: "Unpaid",
+};
+
 function asKind(value: string): LeaveKind {
-  return value === "sick" || value === "unpaid" ? value : "casual";
+  return value in ALLOWANCE ? (value as LeaveKind) : "casual";
 }
 
 function dayCount(start: string, end: string) {
@@ -20,7 +40,7 @@ function dayCount(start: string, end: string) {
 }
 
 function canReview(role: Role) {
-  return role === "ceo" || role === "founder" || role === "executive_assistant" || role === "manager";
+  return role === "ceo" || role === "founder" || role === "executive_assistant" || role === "manager" || role === "team_lead";
 }
 
 async function teamIds(sql: Sql, orgId: string, meId: string, role: Role): Promise<string[] | null> {
@@ -48,8 +68,17 @@ export const getSelfService = createServerFn({ method: "GET" })
     const mine = await sql<{ kind: string; starts_on: string; ends_on: string; status: string }>`
       select kind, starts_on::text as starts_on, ends_on::text as ends_on, status
       from leave_requests
-      where profile_id = ${me.id} and status = ${"approved"} and starts_on >= date_trunc('year', now())::date`;
-    const used = { casual: 0, sick: 0, unpaid: 0 };
+      where profile_id = ${me.id} and status in (${"approved"}, ${"pending"}) and starts_on >= date_trunc('year', now())::date`;
+    const used: Record<LeaveKind, number> = {
+      casual: 0,
+      sick: 0,
+      vacation: 0,
+      bereavement: 0,
+      marriage: 0,
+      parental: 0,
+      birthday: 0,
+      unpaid: 0,
+    };
     for (const row of mine) {
       const kind = asKind(row.kind);
       used[kind] += dayCount(String(row.starts_on).slice(0, 10), String(row.ends_on).slice(0, 10));
@@ -76,6 +105,7 @@ export const getSelfService = createServerFn({ method: "GET" })
         phone: me.phone,
         location: me.location,
         emergencyContact: me.emergencyContact,
+        dob: me.dob,
       },
       balance: {
         casual: { allowance: ALLOWANCE.casual, used: used.casual, left: ALLOWANCE.casual - used.casual },
@@ -104,7 +134,7 @@ function mapLeave(row: Record<string, unknown>) {
 }
 
 export const requestLeave = createServerFn({ method: "POST" })
-  .validator((data: { kind: string; startsOn: string; endsOn: string; reason?: string }) => data)
+  .validator((data: { kind: string; startsOn: string; endsOn: string; reason?: string; notifyIds?: string[] }) => data)
   .middleware([authMiddleware])
   .handler(async ({ context, data }) => {
     const { sql, me, org } = await ensureActor(context.userId);
@@ -113,13 +143,19 @@ export const requestLeave = createServerFn({ method: "POST" })
     const ends = data.endsOn.slice(0, 10);
     const days = dayCount(starts, ends);
     if (days < 1 || days > 21) throw new Error("Choose a period from 1 to 21 days.");
+    if (kind === "birthday") {
+      if (!me.dob) throw new Error("Add your birthday on Me before you can take this day.");
+      const birthday = `${starts.slice(0, 4)}-${me.dob.slice(5, 10)}`;
+      if (days !== 1 || starts !== birthday) throw new Error("The birthday day can only be taken on your birthday.");
+    }
     if (kind !== "unpaid") {
-      const approved = await sql<{ starts_on: string; ends_on: string }>`
+      const held = await sql<{ starts_on: string; ends_on: string }>`
         select starts_on::text as starts_on, ends_on::text as ends_on
         from leave_requests
-        where profile_id = ${me.id} and kind = ${kind} and status = ${"approved"} and starts_on >= date_trunc('year', now())::date`;
-      const used = approved.reduce((sum, row) => sum + dayCount(String(row.starts_on).slice(0, 10), String(row.ends_on).slice(0, 10)), 0);
-      if (used + days > ALLOWANCE[kind]) throw new Error(`Only ${ALLOWANCE[kind] - used} ${kind} day${ALLOWANCE[kind] - used === 1 ? "" : "s"} left this year.`);
+        where profile_id = ${me.id} and kind = ${kind} and status in (${"approved"}, ${"pending"}) and starts_on >= date_trunc('year', now())::date`;
+      const used = held.reduce((sum, row) => sum + dayCount(String(row.starts_on).slice(0, 10), String(row.ends_on).slice(0, 10)), 0);
+      const left = ALLOWANCE[kind] - used;
+      if (used + days > ALLOWANCE[kind]) throw new Error(left <= 0 ? `No ${LEAVE_LABEL[kind].toLowerCase()} days left this year.` : `Only ${left} ${LEAVE_LABEL[kind].toLowerCase()} day${left === 1 ? "" : "s"} left this year.`);
     }
     const id = nid("lv");
     await sql`insert into leave_requests (id, org_id, profile_id, kind, starts_on, ends_on, reason) values (
@@ -129,8 +165,19 @@ export const requestLeave = createServerFn({ method: "POST" })
       select distinct p.id from profiles p
       where p.org_id = ${org.id} and p.status = ${"active"} and p.id != ${me.id}
         and (p.role in (${"ceo"}, ${"founder"}, ${"executive_assistant"}) or p.id = ${me.managerId ?? ""})`;
+    const told = new Set(leads.map((lead) => lead.id));
     for (const lead of leads) {
-      await notify(sql, org.id, lead.id, "leave", "Leave requested", `${me.displayName} asked for ${days} ${kind} day${days === 1 ? "" : "s"}.`, "/self");
+      await notify(sql, org.id, lead.id, "leave", "Leave requested", `${me.displayName} asked for ${days} ${LEAVE_LABEL[kind].toLowerCase()} day${days === 1 ? "" : "s"}.`, "/leave");
+    }
+    const extras = [...new Set(data.notifyIds ?? [])].filter((id) => id && id !== me.id && !told.has(id));
+    if (extras.length) {
+      const people = await sql.query<{ id: string }>(
+        `select id from profiles where org_id = $1 and id = any($2::text[])`,
+        [org.id, extras],
+      );
+      for (const person of people) {
+        await notify(sql, org.id, person.id, "leave", "A teammate asked for leave", `${me.displayName} asked for ${days} day${days === 1 ? "" : "s"} off.`, "/leave");
+      }
     }
     return { id };
   });
@@ -156,7 +203,7 @@ export const reviewLeave = createServerFn({ method: "POST" })
       "leave",
       data.status === "approved" ? "Leave approved" : "Leave declined",
       `${me.displayName} ${data.status} your ${rows[0].kind} leave.`,
-      "/self",
+      "/leave",
     );
     return { ok: true as const };
   });

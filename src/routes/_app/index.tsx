@@ -5,7 +5,8 @@ import { Video } from "lucide-react";
 import { toast } from "sonner";
 import type { ReactNode } from "react";
 import { askLanceAi, getDashboard, listClients, listMyClientWork } from "@/lib/server/fns";
-import { clockIn, clockOut, getMyDesk } from "@/lib/server/platform";
+import { addSimpleClient } from "@/lib/server/clients";
+import { clockIn, clockOut, createBusiness, getMyDesk, listBusinesses } from "@/lib/server/platform";
 import { AssignWorkDialog } from "@/components/assign-work";
 import { EmptyState, PageHeader, Surface } from "@/components/marks";
 import { Button } from "@/components/ui/button";
@@ -13,34 +14,124 @@ import { PersonAvatar, ProgressRail, Skeleton } from "@/components/ui/display";
 import { useWorkspace } from "@/components/workspace";
 import { hasPerm, isExecOffice } from "@/lib/permissions";
 import { readRecent, type RecentView } from "@/lib/recent";
-import { CLIENT_STATUS_LABEL } from "@/lib/types";
+import { Input, Select } from "@/components/ui/forms";
+import { isOwnerEmail } from "@/lib/server/owner";
+import { DayHome } from "@/components/day-home";
+import { BUSINESS_TYPES, BUSINESS_TYPE_LABEL, CLIENT_STATUS_LABEL } from "@/lib/types";
 import { firstName, formatInr, formatShortDate, greetingForHour, relativeTime } from "@/lib/utils";
 
 export const Route = createFileRoute("/_app/")({ component: DashboardPage });
 
+function QuickStart() {
+  const qc = useQueryClient();
+  const businesses = useQuery({ queryKey: ["businesses"], queryFn: () => listBusinesses() });
+  const addBiz = useMutation({
+    mutationFn: (data: { name: string; businessType: string }) => createBusiness({ data }),
+    onSuccess: async () => {
+      toast.success("Business added");
+      await qc.invalidateQueries({ queryKey: ["businesses"] });
+    },
+    onError: (err) => toast.error(err.message),
+  });
+  const addClient = useMutation({
+    mutationFn: (name: string) => addSimpleClient({ data: { name } }),
+    onSuccess: async () => {
+      toast.success("Client added");
+      await qc.invalidateQueries({ queryKey: ["clients"] });
+    },
+    onError: (err) => toast.error(err.message),
+  });
+  return (
+    <div className="grid gap-3 lg:grid-cols-2">
+      <Surface className="p-5">
+        <h2 className="font-display text-base font-semibold">Add a business</h2>
+        <p className="mt-1 text-sm text-muted-foreground">Restaurant, salon, software company, or startup. It stays on this account. No second email.</p>
+        <form
+          className="mt-3 flex flex-col gap-2 sm:flex-row"
+          onSubmit={(event) => {
+            event.preventDefault();
+            const fd = new FormData(event.currentTarget);
+            addBiz.mutate({ name: String(fd.get("name") ?? ""), businessType: String(fd.get("businessType") ?? "restaurant") });
+            event.currentTarget.reset();
+          }}
+        >
+          <Input name="name" required placeholder="Spice House" aria-label="Business name" className="sm:flex-1" />
+          <Select name="businessType" defaultValue="restaurant" aria-label="Kind of business">
+            {BUSINESS_TYPES.map((kind) => (
+              <option key={kind} value={kind}>
+                {BUSINESS_TYPE_LABEL[kind]}
+              </option>
+            ))}
+          </Select>
+          <Button type="submit" disabled={addBiz.isPending}>
+            Add
+          </Button>
+        </form>
+        {businesses.data && businesses.data.length > 0 ? (
+          <ul className="mt-3 space-y-1 text-sm text-muted-foreground">
+            {businesses.data.map((biz) => (
+              <li key={biz.id}>
+                {biz.name} · {BUSINESS_TYPE_LABEL[biz.businessType]}
+              </li>
+            ))}
+          </ul>
+        ) : null}
+      </Surface>
+      <Surface className="p-5">
+        <h2 className="font-display text-base font-semibold">Add a client</h2>
+        <p className="mt-1 text-sm text-muted-foreground">Someone this business works for. Type the name. That is the whole step.</p>
+        <form
+          className="mt-3 flex flex-col gap-2 sm:flex-row"
+          onSubmit={(event) => {
+            event.preventDefault();
+            const name = String(new FormData(event.currentTarget).get("name") ?? "");
+            addClient.mutate(name);
+            event.currentTarget.reset();
+          }}
+        >
+          <Input name="name" required placeholder="Big Bull" aria-label="Client name" className="sm:flex-1" />
+          <Button type="submit" disabled={addClient.isPending}>
+            Add
+          </Button>
+        </form>
+      </Surface>
+    </div>
+  );
+}
+
 function DashboardPage() {
   const { me, members } = useWorkspace();
-  const dash = useQuery({ queryKey: ["dashboard"], queryFn: () => getDashboard(), refetchInterval: 20_000 });
-  const desk = useQuery({ queryKey: ["my-desk"], queryFn: () => getMyDesk(), refetchInterval: 20_000 });
+  const [recent, setRecent] = useState<RecentView[]>([]);
+  const dash = useQuery({ queryKey: ["dashboard"], queryFn: () => getDashboard(), enabled: me.role !== "employee" && me.role !== "team_lead", refetchInterval: 20_000 });
+  const desk = useQuery({ queryKey: ["my-desk"], queryFn: () => getMyDesk(), enabled: me.role !== "employee" && me.role !== "team_lead", refetchInterval: 20_000 });
   const qc = useQueryClient();
   const punch = useMutation({
     mutationFn: (inn: boolean) => (inn ? clockIn({ data: { note: "" } }) : clockOut()),
     onSuccess: async (_res, inn) => {
       toast.success(inn ? "Clocked in" : "Clocked out");
       await qc.invalidateQueries({ queryKey: ["my-desk"] });
-      await qc.invalidateQueries({ queryKey: ["attendance"] });
     },
     onError: (err) => toast.error(err.message),
   });
-  const [recent, setRecent] = useState<RecentView[]>([]);
   const hour = new Date().getHours();
+  const personal = me.role === "employee" || me.role === "team_lead";
   useEffect(() => {
     setRecent(readRecent());
   }, []);
 
+  if (personal) {
+    return (
+      <div className="space-y-6">
+        {isOwnerEmail(me.email) ? <QuickStart /> : null}
+        <DayHome />
+      </div>
+    );
+  }
+
   if (dash.isPending) {
     return (
       <div className="space-y-4">
+        {isOwnerEmail(me.email) ? <QuickStart /> : null}
         <Skeleton className="h-10 w-72" />
         <div className="grid gap-3 sm:grid-cols-3">
           <Skeleton className="h-28" />
@@ -70,6 +161,7 @@ function DashboardPage() {
         }
         actions={<RoleActions role={me.role} />}
       />
+      {isOwnerEmail(me.email) ? <QuickStart /> : null}
 
       {desk.data ? (
         <div className="grid gap-3 sm:grid-cols-3">
@@ -86,7 +178,10 @@ function DashboardPage() {
           <Link to="/pay" className="rounded-2xl border border-border bg-card p-4 hover:bg-accent/40">
             <p className="text-xs text-muted-foreground">{me.role === "employee" ? "Left for you" : desk.data.remaining >= 0 ? "Still to give" : "Paid ahead"}</p>
             <p className="mt-1 font-medium">{formatInr(Math.abs(desk.data.remaining))}</p>
-            <p className="text-xs text-muted-foreground">{formatInr(desk.data.paidThisMonth)} paid of {formatInr(desk.data.monthlyPay)}</p>
+            <p className="text-xs text-muted-foreground">
+              {formatInr(desk.data.paidThisMonth)} paid of {formatInr(desk.data.monthlyPay)}
+              {desk.data.overtimePay > 0 ? ` · ${formatInr(desk.data.overtimePay)} overtime` : ""}
+            </p>
           </Link>
           <Link to="/self" className="rounded-2xl border border-border bg-card p-4 hover:bg-accent/40">
             <p className="text-xs text-muted-foreground">Work this month</p>
@@ -423,7 +518,7 @@ function Briefing({
         res.ok
           ? res.text
           : res.error.includes("not available")
-            ? "TronX AI is not connected. The briefing above is still calculated from the records."
+            ? "Craft is not connected. The briefing above is still calculated from the records."
             : res.error,
       );
     },
@@ -463,7 +558,7 @@ function Briefing({
           onClick={() => explain.mutate()}
           className="rounded-full border border-border px-3 py-1 text-xs hover:bg-accent disabled:opacity-50"
         >
-          {explain.isPending ? "Asking TronX…" : "Explain with TronX"}
+          {explain.isPending ? "Asking Craft…" : "Explain with Craft"}
         </button>
         <Link to="/analytics" className="rounded-full border border-border px-3 py-1 text-xs hover:bg-accent">
           Analytics

@@ -80,7 +80,7 @@ function SettingsPage() {
               <p className="font-display text-lg font-semibold">{me.displayName}</p>
               <p className="text-sm text-muted-foreground">{me.email ?? "No email on file"}</p>
               <p className="mt-1 text-xs text-muted-foreground">
-                {ROLE_LABEL[me.role]} · {me.title} · TronX
+                {ROLE_LABEL[me.role]} · {me.title} · Craft
               </p>
             </div>
           </div>
@@ -128,7 +128,7 @@ function SettingsPage() {
             In-app alerts are on for assignments, mentions, reviews, meetings and missed deadlines. Email and push can follow once a mail provider is configured.
           </p>
           <p className="mt-4 text-sm text-muted-foreground">
-            TronX only records work you log or move — tasks, time entries, comments and status. There is no screen capture, keylogging or hidden monitoring.
+            Craft only records work you log or move — tasks, time entries, comments and status. There is no screen capture, keylogging or hidden monitoring.
           </p>
         </Surface>
       ) : null}
@@ -271,7 +271,7 @@ function IntegrationsPanel() {
       <Surface className="p-5">
         <h2 className="font-display text-sm font-semibold">Google Calendar & Meet</h2>
         <p className="mt-2 text-sm text-muted-foreground">
-          Meetings live in TronX. Join uses Google Meet. Creating a unique Meet conference requires Calendar event-write permission, which this connector does not expose yet.
+          Meetings live in Craft. Join uses Google Meet. Creating a unique Meet conference requires Calendar event-write permission, which this connector does not expose yet.
         </p>
         <dl className="mt-4 space-y-2 text-sm">
           <Row label="Google OAuth" value="Via the connected Google Calendar account" />

@@ -61,8 +61,8 @@ function Login() {
         <div className="mb-8 flex items-center gap-3">
           <LogoMark />
           <div>
-            <p className="font-display text-xl font-semibold tracking-tight">TronX</p>
-            <p className="text-xs tracking-[0.18em] text-muted-foreground uppercase">Workspace</p>
+            <p className="font-display text-xl font-semibold tracking-tight">Craft</p>
+            <p className="text-xs tracking-[0.18em] text-muted-foreground uppercase">The Craft Lance</p>
           </div>
         </div>
         <div className="rounded-3xl border border-border bg-card p-6 shadow-soft">

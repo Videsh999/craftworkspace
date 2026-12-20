@@ -43,5 +43,6 @@ export const authMiddleware = createMiddleware({ type: "function" })
     // Reject scripted cross-site/sibling requests before touching per-user data.
     assertSameSiteRequest();
     const userId = await requireUserId(context.bearerToken);
-    return next({ context: { userId } });
+    const { openTenantScope } = await import("@/lib/tenant");
+    return openTenantScope(() => next({ context: { userId } }));
   });

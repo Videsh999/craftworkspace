@@ -181,7 +181,7 @@ export function EmployeeRecordForm({
       </Section>
       <Section title="Personal">
         <Field label="Full name" name="name" required placeholder="Priya Menon" defaultValue={person?.displayName} />
-        <Field label="Email" name="email" type="email" required placeholder="priya@tronx.dev" defaultValue={person?.email ?? ""} />
+        <Field label="Email" name="email" type="email" required placeholder="priya@company.com" defaultValue={person?.email ?? ""} />
         <Field label="Phone" name="phone" placeholder="+91 98000 00000" defaultValue={person?.phone ?? ""} />
         <div className="space-y-1.5">
           <Label htmlFor="gender">Gender</Label>

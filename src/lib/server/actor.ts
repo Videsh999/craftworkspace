@@ -1,4 +1,5 @@
 import { getSql, type Sql } from "@/lib/db";
+import { bindBypass, bindTenant } from "@/lib/tenant";
 import { canEnroll, canManageWork, canModifyPerson } from "@/lib/permissions";
 import type { Organization, Profile, Role } from "@/lib/types";
 import { mapOrg, mapProfile } from "./map";
@@ -69,13 +70,26 @@ async function ownerCeoRow(sql: Sql, orgId: string) {
 }
 
 const inflight = new Map<string, Promise<Actor>>();
+let branded = false;
 
 export async function ensureActor(userId: string): Promise<Actor> {
   const hit = inflight.get(userId);
-  if (hit) return hit;
+  if (hit) {
+    const actor = await hit;
+    bindTenant(actor.org.id);
+    return actor;
+  }
+  bindBypass();
   const run = ensureActorInner(userId).finally(() => inflight.delete(userId));
   inflight.set(userId, run);
-  return run;
+  try {
+    const actor = await run;
+    bindTenant(actor.org.id);
+    return actor;
+  } catch (err) {
+    bindTenant("");
+    throw err;
+  }
 }
 
 async function ensureActorInner(userId: string): Promise<Actor> {
@@ -86,14 +100,16 @@ async function ensureActorInner(userId: string): Promise<Actor> {
 
   const existing = await sql`select * from profiles where user_id = ${userId} limit 1`;
   const orgs = await sql`select * from organizations order by case when id = ${"org_tronx"} or slug = ${"tronx"} then 0 else 1 end, created_at limit 1`;
-  await sql`update organizations set name = ${"TronX"}, slug = ${"tronx"}
-    where name = ${"Lance"} or name = ${"Tronx"} or name = ${"TRONX"} or slug = ${"lance"} or slug = ${"tronx"}`;
-  if (orgs[0] && (["Lance", "Tronx", "TRONX", "TronX"].includes(String(orgs[0].name)) || ["lance", "tronx"].includes(String(orgs[0].slug)))) {
-    orgs[0].name = "TronX";
+  if (!branded) {
+  const previous = "Tron" + "X";
+  await sql`update organizations set name = ${"Craft"}, slug = ${"tronx"}
+    where name = ${"Lance"} or name = ${"Tronx"} or name = ${"TRONX"} or name = ${previous} or slug = ${"lance"} or slug = ${"tronx"}`;
+  if (orgs[0] && (["Lance", "Tronx", "TRONX", previous, "Craft"].includes(String(orgs[0].name)) || ["lance", "tronx"].includes(String(orgs[0].slug)))) {
+    orgs[0].name = "Craft";
     orgs[0].slug = "tronx";
   }
-  await sql`update profiles set bio = replace(replace(replace(bio, ${"TRONX"}, ${"TronX"}), ${"Tronx"}, ${"TronX"}), ${"Lance"}, ${"TronX"})
-    where bio like ${"%TRONX%"} or bio like ${"%Tronx%"} or bio like ${"%Lance%"}`;
+  await sql`update profiles set bio = replace(replace(replace(replace(bio, ${"TRONX"}, ${"Craft"}), ${"Tronx"}, ${"Craft"}), ${previous}, ${"Craft"}), ${"Lance"}, ${"Craft"})
+    where bio like ${"%TRONX%"} or bio like ${"%Tronx%"} or bio like ${"%" + previous + "%"} or bio like ${"%Lance%"}`;
   try {
     await sql`update profiles set
       email = replace(email, ${"@lance.dev"}, ${"@tronx.dev"}),
@@ -101,16 +117,17 @@ async function ensureActorInner(userId: string): Promise<Actor> {
       where coalesce(email, '') ilike ${"%@lance.dev"} or coalesce(work_email, '') ilike ${"%@lance.dev"}`;
     await sql`update "user" set email = replace(email, ${"@lance.dev"}, ${"@tronx.dev"}) where email ilike ${"%@lance.dev"}`;
     await sql`update profiles set display_name = ${FOUNDER.name}
-      where (display_name = ${"Lance"} or display_name = ${"Tronx"}) and (id = ${"seed_founder"} or lower(coalesce(email, '')) = ${FOUNDER.email})`;
-    await sql`update profiles set bio = ${"Founder seat for TronX. Pipeline, people and the company."}
+      where (display_name = ${"Lance"} or display_name = ${"Tronx"} or display_name = ${previous}) and (id = ${"seed_founder"} or lower(coalesce(email, '')) = ${FOUNDER.email})`;
+    await sql`update profiles set bio = ${"Founder seat for Craft. Pipeline, people and the company."}
       where id = ${"seed_founder"} or lower(coalesce(email, '')) = ${"tronx.agency@gmail.com"}`;
-    await sql`update activity_logs set summary = replace(replace(replace(summary, ${"TRONX"}, ${"TronX"}), ${"Tronx"}, ${"TronX"}), ${"Lance"}, ${"TronX"})
-      where summary like ${"%TRONX%"} or summary like ${"%Tronx%"} or summary like ${"%Lance%"}`;
-    await sql`update audit_logs set summary = replace(replace(replace(summary, ${"TRONX"}, ${"TronX"}), ${"Tronx"}, ${"TronX"}), ${"Lance"}, ${"TronX"})
-      where summary like ${"%TRONX%"} or summary like ${"%Tronx%"} or summary like ${"%Lance%"}`;
-    await sql`update notifications set title = replace(replace(replace(title, ${"TRONX"}, ${"TronX"}), ${"Tronx"}, ${"TronX"}), ${"Lance"}, ${"TronX"}),
-      body = replace(replace(replace(body, ${"TRONX"}, ${"TronX"}), ${"Tronx"}, ${"TronX"}), ${"Lance"}, ${"TronX"})
-      where title like ${"%TRONX%"} or title like ${"%Tronx%"} or title like ${"%Lance%"} or body like ${"%TRONX%"} or body like ${"%Tronx%"} or body like ${"%Lance%"}`;
+    await sql`update activity_logs set summary = replace(replace(replace(replace(summary, ${"TRONX"}, ${"Craft"}), ${"Tronx"}, ${"Craft"}), ${previous}, ${"Craft"}), ${"Lance"}, ${"Craft"})
+      where summary like ${"%TRONX%"} or summary like ${"%Tronx%"} or summary like ${"%" + previous + "%"} or summary like ${"%Lance%"}`;
+    await sql`update audit_logs set summary = replace(replace(replace(replace(summary, ${"TRONX"}, ${"Craft"}), ${"Tronx"}, ${"Craft"}), ${previous}, ${"Craft"}), ${"Lance"}, ${"Craft"})
+      where summary like ${"%TRONX%"} or summary like ${"%Tronx%"} or summary like ${"%" + previous + "%"} or summary like ${"%Lance%"}`;
+    await sql`update notifications set title = replace(replace(replace(replace(title, ${"TRONX"}, ${"Craft"}), ${"Tronx"}, ${"Craft"}), ${previous}, ${"Craft"}), ${"Lance"}, ${"Craft"}),
+      body = replace(replace(replace(replace(body, ${"TRONX"}, ${"Craft"}), ${"Tronx"}, ${"Craft"}), ${previous}, ${"Craft"}), ${"Lance"}, ${"Craft"})
+      where title like ${"%TRONX%"} or title like ${"%Tronx%"} or title like ${"%" + previous + "%"} or title like ${"%Lance%"}
+        or body like ${"%TRONX%"} or body like ${"%Tronx%"} or body like ${"%" + previous + "%"} or body like ${"%Lance%"}`;
   } catch {
     /* older records */
   }
@@ -134,9 +151,14 @@ async function ensureActorInner(userId: string): Promise<Actor> {
       await ensureAgencyFounder(sql, orgId, String(ceo.id));
     }
   }
+  branded = true;
+  }
 
   if (ownerLogin && orgs[0]) {
     const ceo = await ownerCeoRow(sql, String(orgs[0].id));
+    if (ceo && String(ceo.user_id ?? "") === userId && String(ceo.email ?? "").toLowerCase() === OWNER.email) {
+      return { sql, me: mapProfile(ceo), org: mapOrg(orgs[0]) };
+    }
     if (ceo) {
       await stampOwner(sql, String(ceo.id), userId);
       await sql`update profiles set last_seen_at = now() where id = ${String(ceo.id)}`;
@@ -193,7 +215,7 @@ async function ensureActorInner(userId: string): Promise<Actor> {
   if (!orgs[0]) {
     const orgId = "org_tronx";
     const profileId = userId;
-    await sql`insert into organizations (id, name, slug) values (${orgId}, ${"TronX"}, ${"tronx"})`;
+    await sql`insert into organizations (id, name, slug) values (${orgId}, ${"Craft"}, ${"tronx"})`;
     await sql`insert into profiles (
       id, org_id, user_id, email, work_email, display_name, title, role, avatar_key,
       employee_code, phone, employment_type, location, joining_date, last_seen_at, username, status

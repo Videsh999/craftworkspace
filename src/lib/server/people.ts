@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { authMiddleware } from "@/lib/auth/middleware";
 import { getSql, type Sql } from "@/lib/db";
+import { withBypass } from "@/lib/tenant";
 import {
   assignableRoles,
   canModifyPerson,
@@ -25,6 +26,7 @@ import {
   mapProject,
   mapTask,
   mapTime,
+  TASK_JOINS,
   TASK_SELECT,
 } from "./map";
 import { markWorkspaceLogin, startExecutiveOnboardingInternal } from "./onboarding";
@@ -95,6 +97,10 @@ export const enrollEmployee = createServerFn({ method: "POST" })
       ${data.managerId || null}, ${data.teamLeadId || null}, ${data.departmentId || null},
       ${data.teamId || null}, ${data.joiningDate || null}, ${me.id}, ${email.split("@")[0]}
     )`;
+    const homeBranch = await sql`select id from branches where org_id = ${org.id} and status = ${"active"} order by created_at limit 1`;
+    if (homeBranch[0]) {
+      await sql`update profiles set branch_id = ${String(homeBranch[0].id)} where id = ${id}`;
+    }
     if (data.teamId) {
       await sql`insert into team_members (team_id, profile_id) values (${data.teamId}, ${id}) on conflict do nothing`;
     }
@@ -126,7 +132,7 @@ export const enrollEmployee = createServerFn({ method: "POST" })
       org.id,
       id,
       "employee",
-      "You're enrolled in TronX",
+      "You're enrolled in Craft",
       `Welcome ${name}. Your employee ID is ${code}. Open your invitation to create a password.`,
       `/invite/${token}`,
     );
@@ -242,7 +248,7 @@ export const getEmployee = createServerFn({ method: "GET" })
     if (!hasPerm(me.role, "employee.update") && me.id !== id) {
       profile.notes = "";
     }
-    const tasks = (await sql.query(`select ${TASK_SELECT} from tasks t where t.org_id = $1 and t.parent_id is null and t.assignee_id = $2 order by t.updated_at desc`, [org.id, id])).map(mapTask);
+    const tasks = (await sql.query(`select ${TASK_SELECT} from tasks t ${TASK_JOINS} where t.org_id = $1 and t.parent_id is null and t.assignee_id = $2 order by t.updated_at desc`, [org.id, id])).map(mapTask);
     const projectRows = await sql.query(
       `select p.*,
         (select count(*)::int from tasks t where t.project_id = p.id and t.parent_id is null) as task_total,
@@ -367,6 +373,7 @@ export const updateProjectMemberRole = createServerFn({ method: "POST" })
 export const getInvitation = createServerFn({ method: "GET" })
   .validator((token: string) => token)
   .handler(async ({ data: token }) => {
+    return withBypass(async () => {
     const sql = await getSql();
     const rows = await sql`
       select i.id, i.email, i.token, i.accepted_at, i.expires_at, i.profile_id,
@@ -400,6 +407,7 @@ export const getInvitation = createServerFn({ method: "GET" })
       onboardingId,
       executive: role === "founder" || role === "executive_assistant",
     };
+    });
   });
 
 export const acceptInvitation = createServerFn({ method: "POST" })

@@ -110,7 +110,7 @@ const BUILTINS: {
   {
     id: "auto_draft",
     name: "Draft the follow-up",
-    description: "When a sales note is logged on a client, TronX drafts a follow-up from the record and stores it as issued. It is not sent. A note on a lead with no client is left alone.",
+    description: "When a sales note is logged on a client, Craft drafts a follow-up from the record and stores it as issued. It is not sent. A note on a lead with no client is left alone.",
     trigger: "sales.logged",
     condition: {},
     actions: [{ type: "draft_followup" }],
@@ -378,7 +378,7 @@ async function draftFollowup(sql: Sql, orgId: string, actorId: string, event: Au
   };
 
   const apiKey = process.env.XAI_API_KEY;
-  if (!apiKey) return "Follow-up was not drafted: TronX AI is not available. No note was stored.";
+  if (!apiKey) return "Follow-up was not drafted: Craft is not available. No note was stored.";
 
   const res = await fetch("https://api.x.ai/v1/chat/completions", {
     method: "POST",
@@ -397,10 +397,10 @@ async function draftFollowup(sql: Sql, orgId: string, actorId: string, event: Au
       ],
     }),
   });
-  if (!res.ok) return `Follow-up was not drafted: TronX AI is unavailable (${res.status}). No note was stored.`;
+  if (!res.ok) return `Follow-up was not drafted: Craft is unavailable (${res.status}). No note was stored.`;
   const body = (await res.json()) as { choices?: { message?: { content?: string } }[] };
   const text = (body.choices?.[0]?.message?.content ?? "").replace(/^```[\w]*\n?|```$/g, "").trim().slice(0, 4000);
-  if (!text) return "Follow-up was not drafted: TronX AI returned nothing. No note was stored.";
+  if (!text) return "Follow-up was not drafted: Craft returned nothing. No note was stored.";
 
   const subject = `Follow-up — ${company}`.slice(0, 180);
   await sql`insert into client_letters (
@@ -507,7 +507,7 @@ export const saveAutomation = createServerFn({ method: "POST" })
       if (key === "notify_leadership") return { type: "notify_leadership", title: name, body: "{subject}" };
       if (key === "create_task") return { type: "create_task", title: data.taskTitle?.trim() || `Follow up — {subject}` };
       if (key === "set_client_status") return { type: "set_client_status", status: "complete" };
-      if (key === "issue_followup") return { type: "issue_followup", subject: `Note — {subject}`, body: data.noteBody?.trim() || "Issued by a TronX workflow for {subject}." };
+      if (key === "issue_followup") return { type: "issue_followup", subject: `Note — {subject}`, body: data.noteBody?.trim() || "Issued by a Craft workflow for {subject}." };
       if (key === "draft_followup") return { type: "draft_followup" };
       return { type: "issue_welcome_pack" };
     });

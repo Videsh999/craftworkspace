@@ -1,0 +1,4470 @@
+LANCE — WORLD-CLASS COMPANY OPERATING SYSTEM
+ULTIMATE PRODUCT TRANSFORMATION PROMPT
+
+IMPORTANT:
+
+This is NOT a simple UI redesign.
+
+This is NOT a landing page redesign.
+
+This is NOT a dashboard beautification task.
+
+This is a complete product-level transformation of the existing LANCE application into a world-class Company Operating System.
+
+Use the existing application, existing functionality, existing routes, existing database/data models and existing working functionality as the foundation.
+
+DO NOT destroy working functionality.
+
+DO NOT replace working functionality with fake mockups.
+
+DO NOT create static screens that only look functional.
+
+Everything must actually work.
+
+Every button.
+Every navigation item.
+Every form.
+Every filter.
+Every status.
+Every assignment.
+Every notification.
+Every project.
+Every task.
+Every employee interaction.
+Every workflow.
+
+LANCE should feel like a serious product that could be used by a real technology company every day.
+
+The final experience should feel:
+
+EXTREMELY SIMPLE
+EXTREMELY FAST
+EXTREMELY ORGANIZED
+EXTREMELY PREMIUM
+EXTREMELY INTELLIGENT
+EXTREMELY CONSISTENT
+EXTREMELY EASY TO LEARN
+
+The philosophy:
+
+"Complexity behind the scenes.
+Simplicity in front of the user."
+
+============================================================
+01 — PRODUCT VISION
+============================================================
+
+LANCE is the operating system for running a company.
+
+It should connect:
+
+Company
+↓
+People
+↓
+Teams
+↓
+Clients
+↓
+Leads
+↓
+Sales
+↓
+Projects
+↓
+Tasks
+↓
+Files
+↓
+Meetings
+↓
+Communication
+↓
+Reviews
+↓
+Approvals
+↓
+Finance
+↓
+Analytics
+↓
+AI
+↓
+Automation
+
+Everything must be connected.
+
+There should never be a situation where the user has to manually duplicate information between modules.
+
+Example:
+
+A lead becomes a client.
+
+That should automatically be capable of creating:
+
+Client
+Project
+Team
+Tasks
+Onboarding
+Documents
+Follow-ups
+
+A meeting creates action items.
+
+Action items can become tasks.
+
+Tasks belong to projects.
+
+Projects belong to clients.
+
+Project progress is calculated from actual work.
+
+Employee updates change task state.
+
+Task state changes project state.
+
+Project state changes management visibility.
+
+This is the core philosophy of LANCE.
+
+============================================================
+02 — ABSOLUTE DESIGN PRINCIPLE
+============================================================
+
+Do not design LANCE as:
+
+"Many pages with cards."
+
+Design LANCE as:
+
+"One connected operating environment."
+
+The user should feel that every screen is another view into the same company.
+
+============================================================
+03 — DESIGN REFERENCES
+============================================================
+
+Take conceptual inspiration from the best qualities of:
+
+Linear
+Notion
+Slack
+Stripe
+Apple
+Arc
+Raycast
+Vercel
+Superhuman
+Attio
+HubSpot
+Asana
+ClickUp
+Monday
+Rippling
+
+BUT:
+
+DO NOT COPY THEIR UI.
+
+Do not clone layouts.
+
+Do not reproduce their branding.
+
+Do not make a generic "Linear clone".
+
+Combine the best UX principles into a unique LANCE identity.
+
+============================================================
+04 — VISUAL IDENTITY
+============================================================
+
+Current LANCE has a strong dark premium direction.
+
+KEEP THE DARK IDENTITY.
+
+But elevate it dramatically.
+
+The visual language should be:
+
+Minimal
+Editorial
+Premium
+Technical
+Calm
+Precise
+Modern
+
+Avoid:
+
+Huge gradients
+Excessive glassmorphism
+Neon overload
+Overly colorful dashboards
+Huge rounded cards everywhere
+Unnecessary shadows
+Excessive animations
+Decorative UI without purpose
+
+LANCE should feel expensive because of:
+
+Spacing
+Typography
+Hierarchy
+Precision
+Interaction
+Consistency
+
+NOT because of flashy effects.
+
+============================================================
+05 — COLOR SYSTEM
+============================================================
+
+Create a complete design token system.
+
+Primary accent:
+
+LANCE TEAL / AQUA
+
+Use it carefully.
+
+Semantic colors:
+
+Success
+Warning
+Danger
+Info
+Neutral
+
+Red should primarily mean:
+
+Overdue
+Blocked
+Critical
+Destructive
+
+Green should mean:
+
+Completed
+Approved
+Healthy
+
+Amber should mean:
+
+Needs attention
+Approaching deadline
+
+Blue/teal should mean:
+
+Active
+Informational
+Interactive
+
+Do not use random colors.
+
+Every color must have semantic meaning.
+
+============================================================
+06 — TYPOGRAPHY
+============================================================
+
+Typography should become one of the strongest parts of the product.
+
+Use a modern highly readable sans-serif.
+
+Hierarchy:
+
+Workspace label
+Page eyebrow
+Page title
+Description
+Section title
+Object title
+Body
+Metadata
+Micro metadata
+
+Avoid unnecessarily huge headings.
+
+The UI should communicate hierarchy through:
+
+Font weight
+Size
+Spacing
+Position
+Contrast
+
+============================================================
+07 — SPACING SYSTEM
+============================================================
+
+Create a strict spacing system.
+
+Everything must align.
+
+Use consistent:
+
+4
+8
+12
+16
+20
+24
+32
+40
+48
+
+pixel spacing scale.
+
+No random margins.
+
+No random padding.
+
+No inconsistent card heights.
+
+============================================================
+08 — GLOBAL APP SHELL
+============================================================
+
+The application shell should feel extremely refined.
+
+LEFT:
+
+Lance logo
+
+Navigation
+
+Workspace switcher if applicable
+
+BOTTOM:
+
+Profile
+Settings
+
+TOP:
+
+Global search
+Quick create
+Meeting/action icon
+Theme
+Notifications
+Profile
+
+Keep the top bar visually quiet.
+
+Do not make the header compete with the actual work.
+
+============================================================
+09 — SIDEBAR
+============================================================
+
+The sidebar shown in the current screenshots is already moving in the correct direction.
+
+Now make it exceptional.
+
+Structure:
+
+TODAY
+
+Home
+My Work
+
+CLIENTS
+
+Clients
+Leads
+Sales
+
+DELIVERY
+
+Tasks
+Projects
+Files
+Meetings
+
+PEOPLE
+
+Employees
+Teams
+Onboarding
+
+OPERATIONS
+
+Chat
+Inbox
+Calendar
+
+INSIGHTS
+
+Finance
+Analytics
+
+INTELLIGENCE
+
+Lance AI
+
+ADMIN
+
+Settings
+Admin
+
+Use collapsible navigation groups.
+
+Remember expanded/collapsed state.
+
+Highlight active page subtly.
+
+Do NOT use giant active pills.
+
+Use a small elegant accent indicator.
+
+============================================================
+10 — SIDEBAR MODES
+============================================================
+
+Desktop:
+
+Expanded sidebar.
+
+Compact mode:
+
+Icon-only sidebar.
+
+Mobile:
+
+Bottom navigation:
+
+Home
+Work
+Inbox
+Search
+More
+
+Do NOT shrink the desktop sidebar onto mobile.
+
+Create intentional mobile navigation.
+
+============================================================
+11 — GLOBAL SEARCH
+============================================================
+
+Search must become a first-class feature.
+
+CMD/CTRL + K.
+
+Search everything.
+
+Search:
+
+Tasks
+Projects
+Clients
+Leads
+Employees
+Teams
+Files
+Meetings
+Messages
+Activities
+
+Search results must be grouped.
+
+Example:
+
+PROJECTS
+Hospital Management Platform
+
+TASKS
+Patient Appointment API
+
+PEOPLE
+Hemanth
+
+CLIENTS
+Aarogya Hospitals
+
+FILES
+Hospital API Specification
+
+Allow keyboard navigation.
+
+Arrow keys.
+
+Enter.
+
+Escape.
+
+============================================================
+12 — COMMAND PALETTE
+============================================================
+
+CMD/CTRL + K should also support actions.
+
+Examples:
+
+Create task
+Assign work
+Create project
+Create client
+Create lead
+Add employee
+Schedule meeting
+Upload file
+Create announcement
+Open inbox
+Ask Lance AI
+
+Show:
+
+Recent
+Suggested
+Commands
+
+============================================================
+13 — HOME MUST BE A COMMAND CENTER
+============================================================
+
+The current Home screenshot is much better than the previous version.
+
+However, take it further.
+
+The Home page should NOT try to show everything.
+
+It should answer four questions:
+
+1. What needs my attention?
+2. What should I do next?
+3. What is happening with my team?
+4. What changed?
+
+That is the Home page.
+
+============================================================
+14 — HOME HEADER
+============================================================
+
+Example:
+
+Good morning, Vides.
+
+You have 3 items requiring attention.
+
+Primary button:
+
++ Assign work
+
+Secondary quick actions:
+
+Create task
+Create project
+
+Do not repeat "Assign work" unnecessarily in multiple places.
+
+============================================================
+15 — FOCUS AREA
+============================================================
+
+Create:
+
+YOUR FOCUS
+
+Example:
+
+20 pieces of work are late.
+
+But DO NOT blindly show a number.
+
+Calculate it from actual records.
+
+Click:
+
+Open overdue
+
+must open:
+
+Tasks
+
+Filter:
+
+Overdue
+
+The user should immediately see those exact tasks.
+
+============================================================
+16 — QUICK METRICS
+============================================================
+
+Current screenshot has:
+
+On you
+Due today
+In review
+Blocked
+
+Keep this concept.
+
+Make it much more elegant.
+
+Example:
+
+3
+On you
+
+0
+Due today
+
+4
+Waiting review
+
+2
+Blocked
+
+Every metric is clickable.
+
+3 → My Work
+
+0 → Due Today
+
+4 → Review Queue
+
+2 → Blocked Work
+
+Never show numbers that are not backed by actual data.
+
+============================================================
+17 — PRIORITY WORK
+============================================================
+
+Replace the long "Late" list with a smarter priority work system.
+
+Section:
+
+NEEDS ATTENTION
+
+Tabs:
+
+All
+Overdue
+Blocked
+Review
+Client
+Sales
+
+Each row:
+
+Task name
+Project
+Owner
+Reason
+Due
+Action
+
+Example:
+
+Patient Appointment API
+
+Hospital Management Platform
+
+Hemanth
+
+Overdue by 14 days
+
+[Open]
+
+============================================================
+18 — PROJECTS REQUIRING ATTENTION
+============================================================
+
+Instead of dumping projects:
+
+PROJECTS NEEDING ATTENTION
+
+AI Kiosk
+Blocked · 2 overdue tasks
+
+Google Review Automation
+Low progress · 1 overdue task
+
+Hospital Management Platform
+Blocked · 3 overdue tasks
+
+Restaurant SaaS
+1 overdue task
+
+Every reason must be generated from actual project data.
+
+Clicking a project opens its project workspace.
+
+============================================================
+19 — TEAM SECTION
+============================================================
+
+The current Team section is visually clean.
+
+Keep its simplicity.
+
+But make it interactive.
+
+Example:
+
+TEAM
+
+Harsha
+4 open · 4 late
+
+Faiziya
+3 open · 2 late
+
+Hemanth
+3 open · 3 late
+
+Infran
+3 open · 2 late
+
+Ravi
+3 open · 3 late
+
+Vides
+3 open · 3 late
+
+Click employee:
+
+Open employee workspace.
+
+Show:
+
+Current work
+Overdue
+Projects
+Reviews
+Activity
+
+============================================================
+20 — TEAM WORKLOAD
+============================================================
+
+Create a deeper manager view.
+
+Manager can see:
+
+Employee
+Open tasks
+Due today
+Overdue
+Blocked
+Waiting review
+
+Do not create arbitrary productivity scores.
+
+Do not label employees as "low performer" etc.
+
+Show factual work state.
+
+============================================================
+21 — CONTINUE
+============================================================
+
+Create:
+
+CONTINUE
+
+Example:
+
+Prakash
+
+Person
+
+or:
+
+Hospital Management Platform
+
+Project
+
+or:
+
+Patient Appointment API
+
+Task
+
+Show last accessed time.
+
+Click → return to exact context.
+
+============================================================
+22 — CALLS / FOLLOW UPS
+============================================================
+
+Current Calls section should become:
+
+FOLLOW-UPS
+
+Show:
+
+Client
+Contact
+Next action
+Due
+Owner
+
+Example:
+
+Orbit Malls
+Mehul Shah
+Call
+Overdue
+
+Actions:
+
+Call
+Message
+Reschedule
+Open client
+
+============================================================
+23 — PROJECTS PAGE
+============================================================
+
+The current Projects screenshot is visually good but too card-heavy.
+
+Transform it into a world-class project portfolio.
+
+Header:
+
+Projects
+
+All active work in one place.
+
+Primary:
+
++ New project
+
+Secondary:
+
+Search
+Filter
+View
+
+============================================================
+24 — PROJECT VIEW MODES
+============================================================
+
+Provide:
+
+Grid
+List
+Board
+Timeline
+
+Remember the user's selected view.
+
+Grid should be visual.
+
+List should be information dense.
+
+Board should be useful for project lifecycle.
+
+Timeline should show deadlines/milestones.
+
+============================================================
+25 — PROJECT CARD
+============================================================
+
+Current cards:
+
+AI Kiosk
+Google Review Automation
+Hospital Management Platform
+Real Estate Platform
+Restaurant SaaS
+
+Keep the visual quality.
+
+But improve information.
+
+Each project card should contain:
+
+Project name
+Client
+Owner
+Status
+Progress
+Open tasks
+Overdue tasks
+Blocked tasks
+Next milestone
+Deadline
+Team
+Last update
+
+Do NOT put everything into the card.
+
+Show only high-value information.
+
+============================================================
+26 — PROJECT PROGRESS
+============================================================
+
+CRITICAL:
+
+Do not calculate progress simply as:
+
+completed tasks / total tasks
+
+unless that is the chosen project methodology.
+
+Support weighted tasks/milestones if the architecture allows it.
+
+Show:
+
+24% complete
+
+and optionally:
+
+8 / 32 tasks
+
+Make the calculation transparent.
+
+============================================================
+27 — PROJECT HEALTH
+============================================================
+
+Show:
+
+Healthy
+Needs attention
+Blocked
+
+But do not use arbitrary scoring.
+
+Explain the reason.
+
+Example:
+
+Needs attention
+
+2 overdue tasks
+1 pending review
+
+[View issues]
+
+============================================================
+28 — PROJECT DETAIL
+============================================================
+
+Project detail should be one of the best pages in the entire product.
+
+Header:
+
+Project name
+
+Client
+
+Owner
+
+Status
+
+Deadline
+
+Actions
+
+Tabs:
+
+Overview
+Work
+Milestones
+Team
+Files
+Meetings
+Client
+Activity
+
+============================================================
+29 — PROJECT OVERVIEW
+============================================================
+
+At a glance:
+
+Progress
+
+Deadline
+
+Current milestone
+
+Open work
+
+Overdue work
+
+Blocked work
+
+Waiting reviews
+
+Recent update
+
+Next action
+
+Everything clickable.
+
+============================================================
+30 — PROJECT WORK
+============================================================
+
+Project Work supports:
+
+List
+Board
+Calendar
+
+Filters:
+
+Assignee
+Status
+Priority
+Due date
+Tag
+
+Bulk actions where permitted.
+
+============================================================
+31 — TASK MODEL
+============================================================
+
+Task must be a first-class object.
+
+Fields:
+
+Title
+Description
+Project
+Client
+Assignee
+Creator
+Priority
+Status
+Due date
+Start date
+Estimate
+Tags
+Checklist
+Attachments
+Comments
+Activity
+Dependencies
+
+Do not force every field to appear everywhere.
+
+============================================================
+32 — TASK STATUS SHOULD BE ACTION-BASED
+============================================================
+
+Avoid forcing users to think about database statuses.
+
+Use actions.
+
+Not:
+
+Status = In Progress
+
+Instead:
+
+START WORK
+
+Not:
+
+Status = Review
+
+Instead:
+
+SEND FOR REVIEW
+
+Not:
+
+Status = Changes Requested
+
+Instead:
+
+ADDRESS FEEDBACK
+
+Not:
+
+Status = Completed
+
+Instead:
+
+MARK COMPLETE
+
+============================================================
+33 — ASSIGN WORK
+============================================================
+
+This must be a flagship LANCE experience.
+
+Click:
+
+ASSIGN WORK
+
+Open a beautiful command drawer.
+
+STEP 1
+
+What needs to be done?
+
+Title
+
+Description
+
+Files
+
+STEP 2
+
+Who should do it?
+
+Search employee.
+
+Show:
+
+Name
+Role
+Current workload
+Due today
+Relevant project membership
+
+STEP 3
+
+Where does it belong?
+
+Client
+Project
+Team
+
+STEP 4
+
+When?
+
+Due date
+Priority
+Estimate
+
+STEP 5
+
+Confirm.
+
+Summary:
+
+Task
+Employee
+Project
+Deadline
+Priority
+
+[Assign work]
+
+After assignment:
+
+Employee notification
+
+Task created
+
+Activity recorded
+
+Manager confirmation
+
+============================================================
+34 — SMART ASSIGNMENT
+============================================================
+
+LANCE may suggest employees.
+
+Example:
+
+Suggested
+
+Hemanth
+
+3 open tasks
+0 due today
+
+Prakash
+
+4 open tasks
+1 due today
+
+Reason:
+
+Current project
+Relevant role
+Current workload
+
+Suggestions must never silently assign work.
+
+Manager remains in control.
+
+============================================================
+35 — EMPLOYEE HOME
+============================================================
+
+Employee should NOT see executive information.
+
+Employee home should be extremely simple.
+
+MY WORK
+
+Now
+
+Today
+
+Upcoming
+
+Waiting
+
+Blocked
+
+Recent
+
+The employee should understand what to do within seconds.
+
+============================================================
+36 — MY WORK
+============================================================
+
+Views:
+
+List
+Board
+Calendar
+
+Smart sections:
+
+Now
+Today
+Upcoming
+Overdue
+Waiting for review
+Blocked
+Completed
+
+Allow drag/drop where safe.
+
+============================================================
+37 — EMPLOYEE UPDATE
+============================================================
+
+Employee opens task.
+
+Click:
+
+UPDATE
+
+Show:
+
+What changed?
+
+Text input.
+
+Progress:
+
+Started
+In progress
+Nearly done
+Complete
+
+Blocked?
+
+Yes / No
+
+Attachment
+
+Submit update.
+
+After submission:
+
+Manager sees it.
+
+Project sees it.
+
+Activity updates.
+
+Notification appears.
+
+No duplicated data.
+
+============================================================
+38 — REVIEW CENTER
+============================================================
+
+Manager sees:
+
+WAITING FOR REVIEW
+
+Each submission:
+
+Task
+Employee
+Project
+Submitted
+Latest update
+Files
+
+Open.
+
+Show:
+
+Requested work
+Completed work
+Files
+Employee update
+Activity
+
+Actions:
+
+APPROVE
+
+REQUEST CHANGES
+
+If changes:
+
+Feedback required.
+
+Task returns to employee.
+
+============================================================
+39 — FEEDBACK LOOP
+============================================================
+
+This workflow must be perfect:
+
+Assign
+
+→ Work
+
+→ Update
+
+→ Submit
+
+→ Review
+
+→ Feedback
+
+→ Revision
+
+→ Review
+
+→ Approval
+
+→ Completion
+
+→ Project update
+
+→ Activity
+
+This is one of the core loops of LANCE.
+
+============================================================
+40 — DEPENDENCIES
+============================================================
+
+Tasks can depend on other tasks.
+
+Example:
+
+API credentials
+
+↓
+
+Appointment API
+
+↓
+
+Patient Portal Integration
+
+If dependency blocks work:
+
+Show:
+
+BLOCKED
+
+Waiting for:
+
+API credentials
+
+Click dependency.
+
+============================================================
+41 — PROJECT MILESTONES
+============================================================
+
+Projects should support milestones.
+
+Example:
+
+Discovery
+Design
+Development
+Testing
+Deployment
+Handover
+
+Each milestone:
+
+Progress
+Tasks
+Deadline
+Owner
+Status
+
+============================================================
+42 — CLIENT WORKSPACE
+============================================================
+
+Client:
+
+Overview
+Projects
+Work
+Meetings
+Files
+Messages
+Sales
+Activity
+
+Show:
+
+Active projects
+
+Open work
+
+Upcoming meeting
+
+Latest communication
+
+Outstanding issues
+
+Next action
+
+============================================================
+43 — CLIENT PORTAL
+============================================================
+
+Where appropriate, create a separate permission-controlled client view.
+
+Client sees ONLY permitted information.
+
+Client can:
+
+View project progress
+View approved files
+Send messages
+View meetings
+Submit requests
+Approve deliverables
+
+Do not expose internal employee information.
+
+============================================================
+44 — CLIENT REQUESTS
+============================================================
+
+A client request can become:
+
+Request
+
+↓
+
+Task
+
+↓
+
+Project
+
+↓
+
+Assignment
+
+↓
+
+Review
+
+↓
+
+Delivery
+
+This removes manual coordination.
+
+============================================================
+45 — CRM
+============================================================
+
+CRM should be action-oriented.
+
+Views:
+
+Pipeline
+List
+Calendar
+
+Stages:
+
+New
+Contacted
+Qualified
+Proposal
+Negotiation
+Won
+Lost
+
+Lead card:
+
+Company
+Contact
+Owner
+Stage
+Value
+Next action
+Next action date
+
+============================================================
+46 — CRM NEXT ACTION
+============================================================
+
+Every active lead should have:
+
+NEXT ACTION
+
+Examples:
+
+Call
+Email
+Send proposal
+Schedule meeting
+Follow up
+
+If overdue:
+
+FOLLOW-UP OVERDUE
+
+Actions:
+
+Log
+Reschedule
+Call
+Message
+
+============================================================
+47 — SALES → CLIENT AUTOMATION
+============================================================
+
+When lead becomes Won:
+
+Ask confirmation.
+
+Then optionally:
+
+Create client
+Create project
+Create onboarding
+Create starter tasks
+Assign owner
+Create folder
+Schedule kickoff
+
+Show exactly what will happen.
+
+Never perform destructive or important actions silently.
+
+============================================================
+48 — EMPLOYEES
+============================================================
+
+Employee page:
+
+Search
+Filters
+Department
+Role
+Team
+Status
+
+Employee profile:
+
+Overview
+Work
+Projects
+Tasks
+Reviews
+Files
+Meetings
+Activity
+
+Manager actions:
+
+Assign
+Message
+Schedule
+
+Permission controlled.
+
+============================================================
+49 — TEAMS
+============================================================
+
+Team:
+
+Members
+Projects
+Current workload
+Tasks
+Reviews
+Activity
+
+Manager can assign work.
+
+============================================================
+50 — ONBOARDING
+============================================================
+
+Onboarding should become a workflow.
+
+Steps:
+
+Personal information
+Documents
+Access
+Equipment
+Training
+Manager setup
+Tasks
+First project
+
+Show:
+
+Completed
+Pending
+Blocked
+
+Progress must come from actual checklist completion.
+
+============================================================
+51 — FILES
+============================================================
+
+Files must always have context.
+
+Each file should know:
+
+Uploader
+Project
+Client
+Task
+Meeting
+Date
+
+Provide:
+
+Preview
+Download
+Version
+Activity
+Related work
+
+============================================================
+52 — FILE VERSIONING
+============================================================
+
+Important documents can have versions.
+
+Example:
+
+Proposal.pdf
+
+v1
+v2
+v3
+
+Show:
+
+Uploaded by
+Date
+Changes if available
+
+============================================================
+53 — MEETINGS
+============================================================
+
+Meeting:
+
+Title
+Time
+Participants
+Client
+Project
+Agenda
+Notes
+Decisions
+Action items
+
+Action item:
+
+Create task
+
+Task automatically links to meeting.
+
+============================================================
+54 — CHAT
+============================================================
+
+Chat must be contextual.
+
+Allow messages to reference:
+
+Task
+Project
+Client
+Meeting
+File
+
+Example:
+
+"This task is blocked."
+
+[Open task]
+
+Do not force users to manually explain context.
+
+============================================================
+55 — INBOX
+============================================================
+
+Inbox should be ACTION-FIRST.
+
+Example:
+
+Hemanth submitted Appointment API
+
+[Review]
+
+Client uploaded brand assets
+
+[View]
+
+New lead requires follow-up
+
+[Open]
+
+Group related notifications.
+
+============================================================
+56 — NOTIFICATIONS
+============================================================
+
+Do NOT create notification spam.
+
+Group related activity.
+
+Instead of:
+
+5 individual notifications
+
+Show:
+
+Hospital Management Platform
+
+5 updates
+
+[View project]
+
+============================================================
+57 — ACTIVITY TIMELINE
+============================================================
+
+Create one universal timeline component.
+
+Example:
+
+10:30
+
+Hemanth started task.
+
+11:45
+
+Hemanth uploaded API specification.
+
+12:15
+
+Hemanth submitted work for review.
+
+1:02
+
+Prakash requested changes.
+
+2:20
+
+Hemanth resubmitted.
+
+Use this everywhere.
+
+Tasks
+Projects
+Clients
+Employees
+Leads
+Meetings
+
+============================================================
+58 — "WHAT CHANGED"
+============================================================
+
+IMPORTANT.
+
+The current product has repetitive automation entries.
+
+Never show:
+
+Nudge
+Nudge
+Nudge
+Nudge
+Nudge
+
+Instead:
+
+5 overdue follow-ups were nudged.
+
+[View]
+
+Deduplicate identical events.
+
+Group related changes.
+
+============================================================
+59 — ANNOUNCEMENTS
+============================================================
+
+Announcements:
+
+Title
+Description
+Author
+Date
+Audience
+
+Allow:
+
+Company
+Team
+Project
+
+Announcements should not dominate Home.
+
+============================================================
+60 — CALENDAR
+============================================================
+
+Calendar must combine:
+
+Meetings
+Deadlines
+Follow-ups
+Milestones
+
+Filters:
+
+My calendar
+Team
+Projects
+Clients
+
+============================================================
+61 — FINANCE
+============================================================
+
+Finance must be permission protected.
+
+Modules:
+
+Revenue
+Expenses
+Invoices
+Payments
+Transactions
+Profit
+Reports
+
+Do not show financial information to unauthorized employees.
+
+============================================================
+62 — ANALYTICS
+============================================================
+
+Analytics should answer questions.
+
+Company:
+
+What is happening?
+
+Projects:
+
+Which projects need attention?
+
+Team:
+
+Where is work accumulating?
+
+Sales:
+
+What needs follow-up?
+
+Finance:
+
+What is changing?
+
+Avoid meaningless vanity metrics.
+
+============================================================
+63 — LANCE AI
+============================================================
+
+This must become a major differentiator.
+
+Lance AI should understand the company's data.
+
+Examples:
+
+"What needs my attention?"
+
+"What is overdue?"
+
+"What is blocked?"
+
+"Who is waiting for review?"
+
+"What changed today?"
+
+"Summarize Hospital Management Platform."
+
+"Show me all overdue client work."
+
+"Which projects have blocked tasks?"
+
+"Who has the most open work?"
+
+"Prepare my morning briefing."
+
+Every answer must reference actual accessible data.
+
+AI must respect permissions.
+
+AI must never fabricate information.
+
+AI answers should contain clickable references.
+
+Example:
+
+Hospital Management Platform
+
+Blocked because:
+
+Appointment API is waiting for API credentials.
+
+[Open task]
+
+============================================================
+64 — AI ACTIONS
+============================================================
+
+AI can propose actions.
+
+Example:
+
+"I found 4 overdue tasks.
+
+Would you like me to help reassign them?"
+
+[Review]
+
+Do NOT let AI silently execute sensitive actions.
+
+Use confirmation.
+
+============================================================
+65 — AUTOMATION ENGINE
+============================================================
+
+Create a visual automation system.
+
+Example:
+
+WHEN
+
+Lead becomes Won
+
+THEN
+
+Create Client
+
+AND
+
+Create Project
+
+AND
+
+Notify Manager
+
+AND
+
+Create Onboarding
+
+Automation editor:
+
+Trigger
+
+Conditions
+
+Actions
+
+Status
+
+Execution history
+
+============================================================
+66 — AUTOMATION HISTORY
+============================================================
+
+Every automation execution:
+
+What happened?
+
+Why?
+
+When?
+
+Rule?
+
+Example:
+
+Client created automatically.
+
+Trigger:
+
+Lead moved to Won.
+
+Rule:
+
+Won → Create Client
+
+2:31 PM
+
+============================================================
+67 — DASHBOARD PERSONALIZATION
+============================================================
+
+Home can be customized by role.
+
+Employee:
+
+My work
+
+Manager:
+
+Team + work
+
+Founder:
+
+Company overview
+
+Sales:
+
+Pipeline
+
+Project manager:
+
+Projects
+
+But maintain a consistent system.
+
+============================================================
+68 — ROLE-BASED EXPERIENCE
+============================================================
+
+Roles may include:
+
+Founder
+Admin
+Manager
+Team Lead
+Employee
+Finance
+Sales
+Client
+
+Each role sees appropriate information.
+
+Do not simply hide buttons.
+
+Server-side permissions must enforce access.
+
+============================================================
+69 — SECURITY
+============================================================
+
+Frontend permissions are NOT enough.
+
+Every backend action must verify:
+
+User
+Organization
+Role
+Permission
+Resource access
+
+Users must never access another organization's data.
+
+Clients must never access internal company data.
+
+Employees must never access unauthorized financial/admin information.
+
+============================================================
+70 — GLOBAL COMMAND BAR
+============================================================
+
+Allow users to perform actions rapidly.
+
+CMD + K
+
+Examples:
+
+"Create task"
+
+"Assign hospital API to Hemanth"
+
+"Open overdue work"
+
+"Create project"
+
+"Search Aarogya Hospitals"
+
+"Open today's meetings"
+
+"Ask Lance AI"
+
+============================================================
+71 — INLINE EDITING
+============================================================
+
+Use inline editing where it makes sense.
+
+Task title
+
+Due date
+
+Priority
+
+Assignee
+
+Project
+
+Client
+
+Avoid unnecessary modal windows.
+
+============================================================
+72 — DRAWERS
+============================================================
+
+Use drawers for quick inspection.
+
+Click task from Home.
+
+Open right-side drawer.
+
+Show:
+
+Task information
+Status
+Assignee
+Updates
+Files
+Comments
+Activity
+
+User can return without losing context.
+
+============================================================
+73 — FULL PAGE VS DRAWER
+============================================================
+
+Drawer:
+
+Quick inspection
+Quick edit
+Quick action
+
+Full page:
+
+Deep work
+Project
+Employee
+Client
+Large workflow
+
+Use this intentionally.
+
+============================================================
+74 — TABLE SYSTEM
+============================================================
+
+Tables support:
+
+Search
+Sort
+Filters
+Column visibility
+Pagination
+Bulk actions
+
+Remember preferences.
+
+On mobile:
+
+Convert rows into clean cards.
+
+============================================================
+75 — SAVED VIEWS
+============================================================
+
+Users can save views.
+
+Manager:
+
+Overdue
+Blocked
+Waiting review
+My team
+Client work
+
+Employee:
+
+Today
+Overdue
+Waiting
+Upcoming
+
+============================================================
+76 — RECENT ITEMS
+============================================================
+
+Global recent items.
+
+Example:
+
+Hospital Management Platform
+Appointment API
+Hemanth
+Aarogya Hospitals
+
+============================================================
+77 — CONTINUE WHERE YOU LEFT OFF
+============================================================
+
+If user returns:
+
+Continue where you left off.
+
+Hospital Management Platform
+
+Last viewed 2 hours ago.
+
+[Continue]
+
+============================================================
+78 — EMPTY STATES
+============================================================
+
+Every module needs a beautiful useful empty state.
+
+Example:
+
+No overdue work.
+
+Your team is on track.
+
+Do not use fake data.
+
+============================================================
+79 — LOADING STATES
+============================================================
+
+Every async operation:
+
+Skeleton.
+
+No blank screen.
+
+No layout jumping.
+
+============================================================
+80 — ERROR STATES
+============================================================
+
+Errors must be human-readable.
+
+Example:
+
+Couldn't save the task.
+
+Check your connection and try again.
+
+[Retry]
+
+Technical details hidden.
+
+============================================================
+81 — OPTIMISTIC UI
+============================================================
+
+For safe actions:
+
+Assignment
+Status updates
+Comments
+Checklists
+
+Use optimistic updates where appropriate.
+
+Rollback on failure.
+
+============================================================
+82 — SUCCESS FEEDBACK
+============================================================
+
+Example:
+
+✓ Task assigned
+
+Appointment API
+
+Assigned to Hemanth
+
+Due Friday
+
+[Open task]
+
+Use elegant toast / confirmation.
+
+============================================================
+83 — UNDO
+============================================================
+
+For reversible actions:
+
+Task assigned.
+
+[Undo]
+
+Do not provide undo for irreversible actions unless truly supported.
+
+============================================================
+84 — CONFIRMATION
+============================================================
+
+Dangerous actions:
+
+Delete project?
+
+Archive client?
+
+Remove employee?
+
+Show confirmation.
+
+Explain consequences.
+
+============================================================
+85 — DEPENDENCY AWARENESS
+============================================================
+
+If a task is blocked:
+
+Show WHY.
+
+Example:
+
+Blocked
+
+Waiting for:
+
+API credentials
+
+Link to dependency.
+
+============================================================
+86 — PROJECT RISK
+============================================================
+
+Projects should automatically surface factual issues.
+
+Example:
+
+Needs attention
+
+2 overdue tasks
+1 blocked dependency
+
+Not:
+
+"Project health = 63"
+
+unless there is a clearly defined methodology.
+
+============================================================
+87 — RESPONSIVE DESIGN
+============================================================
+
+Desktop:
+
+Full operating environment.
+
+Tablet:
+
+Compact navigation.
+
+Mobile:
+
+Focused workflows.
+
+Mobile bottom nav:
+
+Home
+Work
+Inbox
+Search
+More
+
+Floating:
+
++
+
+Never simply scale desktop down.
+
+============================================================
+88 — MOBILE TASK EXPERIENCE
+============================================================
+
+Mobile task screen:
+
+Title
+
+Project
+
+Due
+
+Status
+
+Description
+
+Update
+
+Files
+
+Activity
+
+Sticky action:
+
+Update
+
+or:
+
+Start work
+
+============================================================
+89 — ACCESSIBILITY
+============================================================
+
+Support:
+
+Keyboard navigation
+ARIA
+Semantic HTML
+Focus indicators
+Screen readers
+Reduced motion
+Contrast
+
+Every interactive element must be keyboard accessible.
+
+============================================================
+90 — PERFORMANCE
+============================================================
+
+LANCE must feel extremely fast.
+
+Use:
+
+Pagination
+Caching
+Lazy loading
+Optimistic updates
+Skeletons
+Efficient database queries
+Virtualization for long lists
+
+Avoid unnecessary requests.
+
+============================================================
+91 — MICROINTERACTIONS
+============================================================
+
+Use subtle motion.
+
+Examples:
+
+Hover
+Press
+Task completion
+Status transition
+Drawer
+Toast
+Notification
+Page transition
+
+Animation should communicate state.
+
+Never animate just because you can.
+
+============================================================
+92 — DESIGN SYSTEM
+============================================================
+
+Build reusable components.
+
+Buttons
+Inputs
+Selects
+Dropdowns
+Badges
+Avatars
+Tables
+Cards
+Drawers
+Modals
+Tabs
+Timeline
+Toast
+Tooltip
+Command palette
+Empty states
+Skeletons
+Confirmations
+
+Everything must use the same system.
+
+============================================================
+93 — REDUCE CARD DEPENDENCY
+============================================================
+
+THIS IS VERY IMPORTANT.
+
+Do NOT put every piece of information inside a giant rounded rectangle.
+
+Use:
+
+Lists
+Dividers
+Inline sections
+Tables
+Compact panels
+Whitespace
+
+Cards should represent meaningful objects.
+
+Not every section needs a card.
+
+============================================================
+94 — PROJECTS SCREEN SPECIFICALLY
+============================================================
+
+Based on the current Projects screenshot:
+
+Current:
+
+AI Kiosk
+Google Review Automation
+Hospital Management Platform
+Real Estate Platform
+Restaurant SaaS
+
+Improve the page.
+
+Top:
+
+Projects
+
+[Search]
+
+[Filter]
+
+[View]
+
+[+ New project]
+
+Summary:
+
+Active 5
+Planning 1
+Needs attention 3
+Completed 0
+
+Then project list.
+
+Project row/card:
+
+Name
+Client
+Owner
+Status
+Progress
+Open tasks
+Overdue
+Next milestone
+Deadline
+
+Do not overload the card.
+
+============================================================
+95 — PROJECT CARD INTERACTION
+============================================================
+
+Hover:
+
+Reveal quick actions.
+
+Open
+
+Assign
+
+Add task
+
+More
+
+Click card:
+
+Project detail.
+
+Do not make the entire card behave unpredictably.
+
+============================================================
+96 — PROJECT FILTERS
+============================================================
+
+Filters:
+
+Status
+Client
+Owner
+Team
+Deadline
+Health
+Progress
+
+Save filters.
+
+============================================================
+97 — PROJECT SORT
+============================================================
+
+Sort:
+
+Recently updated
+Deadline
+Progress
+Name
+Priority
+Attention
+
+============================================================
+98 — PROJECT LIST VIEW
+============================================================
+
+Provide dense professional table:
+
+Project
+Client
+Owner
+Progress
+Open
+Overdue
+Blocked
+Deadline
+Status
+
+This should feel like an enterprise workspace.
+
+============================================================
+99 — PROJECT BOARD
+============================================================
+
+Board columns:
+
+Planning
+Active
+Needs attention
+Blocked
+Completed
+
+Drag project.
+
+Confirm important status changes if necessary.
+
+============================================================
+100 — PROJECT TIMELINE
+============================================================
+
+Timeline:
+
+Milestones
+Deadlines
+Major events
+
+Show current date.
+
+============================================================
+101 — PROJECT ACTIVITY
+============================================================
+
+Example:
+
+Vides created project.
+
+Harsha was assigned.
+
+Hemanth completed API task.
+
+Client uploaded file.
+
+Prakash approved milestone.
+
+Everything chronological.
+
+============================================================
+102 — GLOBAL RELATIONSHIP MODEL
+============================================================
+
+Everything should connect.
+
+CLIENT
+
+has many:
+
+Projects
+Leads
+Meetings
+Files
+Messages
+Invoices
+Tasks
+
+PROJECT
+
+has:
+
+Client
+Team
+Tasks
+Milestones
+Files
+Meetings
+Activity
+
+TASK
+
+has:
+
+Project
+Client
+Assignee
+Creator
+Dependencies
+Files
+Comments
+Updates
+Activity
+
+MEETING
+
+has:
+
+People
+Client
+Project
+Notes
+Tasks
+
+FILE
+
+has:
+
+Uploader
+Project
+Client
+Task
+Meeting
+
+This relationship structure should power the entire UI.
+
+============================================================
+103 — NO DUPLICATE DATA
+============================================================
+
+If a task belongs to a project:
+
+Do not create another fake task object on the project page.
+
+Use the same underlying task.
+
+If employee updates task:
+
+Project sees same update.
+
+Manager sees same update.
+
+Activity sees same update.
+
+============================================================
+104 — REAL DATA ONLY
+============================================================
+
+Do not invent dashboard numbers.
+
+Do not hardcode:
+
+20 overdue
+
+4 reviews
+
+3 employees
+
+unless these actually exist.
+
+If seed data is being used for development:
+
+Clearly structure it as seed data.
+
+The production system must calculate everything dynamically.
+
+============================================================
+105 — NO DEAD ENDS
+============================================================
+
+Every page must answer:
+
+What is this?
+
+What matters?
+
+What can I do?
+
+What happens next?
+
+If there is no next action:
+
+Provide a useful empty state.
+
+============================================================
+106 — NO DEAD BUTTONS
+============================================================
+
+Audit every visible interaction.
+
+Especially:
+
+Assign
+Search
+Open
+View
+All overdue
+New project
+Project cards
+Employee names
+Client names
+Notifications
+Settings
+Calendar
+Files
+Meetings
+
+Everything must work.
+
+============================================================
+107 — NAVIGATION AUDIT
+============================================================
+
+Test:
+
+Home
+
+My Work
+
+Clients
+
+Leads
+
+Sales
+
+Tasks
+
+Projects
+
+Files
+
+Meetings
+
+Employees
+
+Workflows
+
+Teams
+
+Onboarding
+
+Chat
+
+Inbox
+
+Calendar
+
+Finance
+
+Analytics
+
+Lance AI
+
+Settings
+
+Admin
+
+No broken routes.
+
+No blank pages.
+
+No incorrect active states.
+
+============================================================
+108 — FORM QUALITY
+============================================================
+
+Forms must include:
+
+Labels
+Helpful placeholders
+Validation
+Errors
+Loading
+Success
+Cancel
+Keyboard support
+
+Do not make users guess what fields mean.
+
+============================================================
+109 — DATA VALIDATION
+============================================================
+
+Validate:
+
+Required fields
+Dates
+Relationships
+Permissions
+Duplicates
+
+Show errors inline.
+
+============================================================
+110 — NOTIFICATION CENTER
+============================================================
+
+Bell opens:
+
+Unread
+All
+
+Group by:
+
+Work
+Reviews
+Clients
+Sales
+System
+
+Mark read.
+
+Mark all read.
+
+Open.
+
+============================================================
+111 — PROFILE MENU
+============================================================
+
+Profile:
+
+Name
+Role
+Status
+
+Actions:
+
+Profile
+Preferences
+Keyboard shortcuts
+Theme
+Sign out
+
+============================================================
+112 — THEME
+============================================================
+
+Dark is primary.
+
+Light mode should also be excellent.
+
+Do not simply invert colors.
+
+Light mode:
+
+Soft off-white background
+White surfaces
+Dark typography
+Subtle borders
+Teal accent
+
+============================================================
+113 — SETTINGS
+============================================================
+
+Settings:
+
+Account
+Workspace
+Appearance
+Notifications
+Security
+Integrations
+Permissions
+Billing
+Automation
+
+Group intelligently.
+
+============================================================
+114 — AUDIT LOG
+============================================================
+
+Track important actions:
+
+Who
+What
+When
+Object
+Previous value
+New value
+
+Example:
+
+Vides changed:
+
+Patient Appointment API
+
+Due date:
+
+Sep 20 → Sep 23
+
+============================================================
+115 — ROLE-SPECIFIC HOME
+============================================================
+
+Founder:
+
+Company attention
+Projects
+Clients
+Sales
+Finance
+Team
+
+Manager:
+
+Team
+Assignments
+Reviews
+Projects
+
+Employee:
+
+My work
+Today
+Waiting
+Blocked
+
+Sales:
+
+Pipeline
+Follow-ups
+Meetings
+
+Finance:
+
+Financial operations
+
+Same platform.
+
+Different priorities.
+
+============================================================
+116 — MORNING BRIEFING
+============================================================
+
+Lance AI can generate:
+
+Good morning.
+
+Today:
+
+3 tasks due
+2 reviews waiting
+1 client follow-up overdue
+1 project blocked
+
+[Open briefing]
+
+Keep it factual.
+
+============================================================
+117 — END-OF-DAY SUMMARY
+============================================================
+
+Optional:
+
+Today completed
+
+5 tasks
+
+2 reviews
+
+1 project milestone
+
+3 client interactions
+
+Tomorrow:
+
+4 tasks due
+
+No fake data.
+
+============================================================
+118 — AI BRIEFING
+============================================================
+
+Ask:
+
+"What happened today?"
+
+Lance responds using actual activity.
+
+Provide clickable references.
+
+============================================================
+119 — AI SAFETY
+============================================================
+
+AI cannot:
+
+Invent records
+Expose unauthorized data
+Delete important information without confirmation
+Assign sensitive work silently
+Change financial records silently
+
+AI should suggest first.
+
+============================================================
+120 — WORKFLOW BUILDER
+============================================================
+
+Visual builder.
+
+Example:
+
+WHEN:
+
+Task overdue
+
+IF:
+
+Priority = High
+
+THEN:
+
+Notify manager
+
+AND:
+
+Add to attention center
+
+AND:
+
+Notify assignee
+
+Show workflow history.
+
+============================================================
+121 — WORKFLOW TEST MODE
+============================================================
+
+Managers can test automation.
+
+Example:
+
+"This workflow would affect:
+
+3 tasks
+
+2 employees"
+
+Do not execute until confirmed.
+
+============================================================
+122 — ACTIVITY GROUPING
+============================================================
+
+Group repetitive events.
+
+Example:
+
+Instead of:
+
+Prakash updated task
+
+Prakash updated task
+
+Prakash updated task
+
+Show:
+
+Prakash made 3 updates to Hospital API.
+
+[View activity]
+
+============================================================
+123 — SEARCH RESULT QUALITY
+============================================================
+
+Search result should show context.
+
+Example:
+
+Patient Appointment API
+
+Task
+
+Hospital Management Platform
+
+Assigned to Hemanth
+
+Overdue
+
+This is much more useful than just a title.
+
+============================================================
+124 — COMMAND SHORTCUTS
+============================================================
+
+Support:
+
+CMD/CTRL + K
+Search
+
+C
+Create
+
+A
+Assign
+
+T
+Tasks
+
+P
+Projects
+
+I
+Inbox
+
+ESC
+Close
+
+Do not conflict with text input.
+
+============================================================
+125 — UX RULE
+============================================================
+
+If an action can be completed in 1 click safely:
+
+Make it 1 click.
+
+If an action is complex:
+
+Guide the user.
+
+Never expose unnecessary complexity.
+
+============================================================
+126 — INFORMATION HIERARCHY
+============================================================
+
+Every page should have:
+
+PRIMARY
+
+What matters most.
+
+SECONDARY
+
+Useful context.
+
+TERTIARY
+
+Metadata.
+
+Do not give every element equal visual weight.
+
+============================================================
+127 — VISUAL RHYTHM
+============================================================
+
+Avoid:
+
+wall of cards
+
+wall of text
+
+wall of tables
+
+wall of badges
+
+Mix:
+
+Whitespace
+Lists
+Tables
+Compact panels
+Timelines
+Object views
+
+============================================================
+128 — PROJECT PAGE VISUAL STANDARD
+============================================================
+
+Project page should feel like:
+
+"Mission control for this project."
+
+At first glance:
+
+Progress
+
+Deadline
+
+Current milestone
+
+Attention
+
+Team
+
+Next action
+
+Then deeper details.
+
+============================================================
+129 — TASK PAGE VISUAL STANDARD
+============================================================
+
+Task page should feel like:
+
+"Everything required to complete this work."
+
+Not:
+
+"Database record with 25 fields."
+
+Hide secondary metadata behind sections.
+
+============================================================
+130 — EMPLOYEE PAGE VISUAL STANDARD
+============================================================
+
+Employee page should feel like:
+
+"Everything relevant about this person's work."
+
+Not:
+
+"HR database."
+
+============================================================
+131 — CLIENT PAGE VISUAL STANDARD
+============================================================
+
+Client page should feel like:
+
+"Everything about this relationship."
+
+Not:
+
+"CRM spreadsheet."
+
+============================================================
+132 — MANAGER FLOW
+============================================================
+
+Manager should be able to do this extremely quickly:
+
+Open Lance.
+
+See attention.
+
+Open blocked work.
+
+Assign task.
+
+Review submission.
+
+Message employee.
+
+Open project.
+
+Check client.
+
+Return Home.
+
+No unnecessary navigation.
+
+============================================================
+133 — EMPLOYEE FLOW
+============================================================
+
+Employee:
+
+Open Lance.
+
+See work.
+
+Start task.
+
+Update.
+
+Upload.
+
+Submit review.
+
+See feedback.
+
+Complete.
+
+Everything obvious.
+
+============================================================
+134 — CLIENT FLOW
+============================================================
+
+Client:
+
+Open portal.
+
+See project.
+
+See progress.
+
+Send request.
+
+Upload file.
+
+Review deliverable.
+
+Approve.
+
+Simple.
+
+============================================================
+135 — EXECUTIVE FLOW
+============================================================
+
+Executive:
+
+Open Lance.
+
+See company status.
+
+See attention.
+
+See projects.
+
+See sales.
+
+See finance.
+
+Ask AI.
+
+Make decision.
+
+No task-level clutter unless requested.
+
+============================================================
+136 — RESPONSIVE QUALITY
+============================================================
+
+Test:
+
+1440px
+1280px
+1024px
+768px
+430px
+390px
+375px
+
+No:
+
+horizontal scrolling
+broken tables
+overflow
+overlapping text
+hidden actions
+tiny buttons
+
+============================================================
+137 — MOBILE PRIORITY
+============================================================
+
+Mobile should prioritize:
+
+Today
+Work
+Inbox
+Notifications
+Quick actions
+
+Everything else through More.
+
+============================================================
+138 — MOBILE QUICK CREATE
+============================================================
+
+Floating +:
+
+Task
+Assignment
+Message
+Meeting
+Client
+Lead
+
+============================================================
+139 — DESIGN DETAILS
+============================================================
+
+Use:
+
+1px subtle borders.
+
+Elegant dividers.
+
+Small radius.
+
+Consistent icon size.
+
+Consistent avatar size.
+
+Strong alignment.
+
+Avoid giant cards.
+
+Avoid excessive shadows.
+
+============================================================
+140 — ICONOGRAPHY
+============================================================
+
+Use one consistent icon family.
+
+Do not mix random icon styles.
+
+Icons should communicate meaning.
+
+Tooltips for unfamiliar icons.
+
+============================================================
+141 — BUTTON SYSTEM
+============================================================
+
+Primary:
+
+High emphasis.
+
+Secondary:
+
+Normal.
+
+Tertiary:
+
+Low emphasis.
+
+Danger:
+
+Destructive.
+
+Do not have 4 competing primary buttons.
+
+============================================================
+142 — ACTION HIERARCHY
+============================================================
+
+Every page should have ONE primary action.
+
+Example:
+
+Projects:
+
+New project
+
+Tasks:
+
+Create task
+
+Manager:
+
+Assign work
+
+Client:
+
+Add client
+
+============================================================
+143 — MODALS
+============================================================
+
+Use modals only for:
+
+Confirmation
+Focused creation
+Critical actions
+
+Use drawers for:
+
+Context
+Editing
+Quick workflows
+
+Use pages for:
+
+Deep work.
+
+============================================================
+144 — TOASTS
+============================================================
+
+Toasts must:
+
+Explain what happened.
+
+Provide action where useful.
+
+Auto-dismiss appropriately.
+
+Do not spam.
+
+============================================================
+145 — UNSAVED CHANGES
+============================================================
+
+If a form has unsaved changes:
+
+Warn user.
+
+Allow:
+
+Save
+
+Discard
+
+Continue editing
+
+============================================================
+146 — OFFLINE / CONNECTION
+============================================================
+
+If applicable:
+
+Show subtle connection status.
+
+Do not destroy user input.
+
+Retry failed actions.
+
+============================================================
+147 — PERFORMANCE MONITORING
+============================================================
+
+Optimize expensive screens.
+
+Especially:
+
+Home
+
+Projects
+
+Tasks
+
+Analytics
+
+Search
+
+Use pagination.
+
+Do not load the entire company database into the browser.
+
+============================================================
+148 — SECURITY AUDIT
+============================================================
+
+Test:
+
+Employee
+
+Manager
+
+Admin
+
+Client
+
+Each role.
+
+Attempt unauthorized actions.
+
+Ensure backend blocks them.
+
+============================================================
+149 — DATABASE CONSISTENCY
+============================================================
+
+Ensure:
+
+Project counts match tasks.
+
+Task status matches activity.
+
+Employee workload matches assigned tasks.
+
+Review queue matches review status.
+
+Client project count matches actual projects.
+
+Analytics matches actual records.
+
+No stale fake values.
+
+============================================================
+150 — REAL-TIME UPDATES
+============================================================
+
+Where architecture supports it:
+
+If employee updates task:
+
+Manager sees update.
+
+If manager assigns:
+
+Employee sees assignment.
+
+If client uploads:
+
+Team sees file.
+
+If task approved:
+
+Project progress updates.
+
+Use realtime subscriptions where appropriate.
+
+============================================================
+151 — AUDIT EVERYTHING
+============================================================
+
+Create a product-wide interaction audit.
+
+Check:
+
+Navigation
+
+CRUD
+
+Permissions
+
+Relationships
+
+Notifications
+
+Search
+
+Filters
+
+Sorting
+
+Forms
+
+Errors
+
+Loading
+
+Empty states
+
+Responsive
+
+Keyboard
+
+Accessibility
+
+============================================================
+152 — QUALITY BAR
+============================================================
+
+Do not stop when the UI "looks good".
+
+The product must:
+
+LOOK WORLD CLASS
+
+FEEL WORLD CLASS
+
+WORK WORLD CLASS
+
+============================================================
+153 — REMOVE WEAK UI
+============================================================
+
+If existing UI is:
+
+Redundant
+
+Confusing
+
+Too large
+
+Too noisy
+
+Not actionable
+
+Remove or redesign it.
+
+Do not preserve bad UI merely because it already exists.
+
+============================================================
+154 — DO NOT OVERDESIGN
+============================================================
+
+World-class does NOT mean:
+
+More gradients
+
+More animations
+
+More colors
+
+More cards
+
+More buttons
+
+More features
+
+World-class means:
+
+Better decisions.
+
+Better hierarchy.
+
+Better workflows.
+
+Better defaults.
+
+Better feedback.
+
+============================================================
+155 — FINAL HOME SCREEN
+============================================================
+
+The final Home should approximately follow this information architecture:
+
+GOOD MORNING, VIDES
+
+What needs your attention today?
+
+[+ Assign work]
+
+YOUR FOCUS
+
+20 overdue items
+
+[Open overdue]
+
+-----------------------------------
+
+3 On you
+0 Due today
+4 In review
+2 Blocked
+
+-----------------------------------
+
+NEEDS ATTENTION
+
+Patient Appointment API
+Overdue · Hemanth
+
+Hospital Patient Portal
+Blocked · Harsha
+
+Restaurant Order API
+Overdue · Prakash
+
+[View all]
+
+-----------------------------------
+
+PROJECTS NEEDING ATTENTION
+
+AI Kiosk
+Blocked · 2 overdue
+
+Hospital Management Platform
+Needs attention · 3 overdue
+
+-----------------------------------
+
+TEAM
+
+Harsha      4 open · 4 late
+Faiziya     3 open · 2 late
+Hemanth     3 open · 3 late
+
+-----------------------------------
+
+UPCOMING
+
+10:00 Team review
+12:30 Client call
+4:00 Hospital meeting
+
+-----------------------------------
+
+RECENT ACTIVITY
+
+Latest meaningful changes.
+
+No duplicate events.
+
+============================================================
+156 — FINAL PROJECT SCREEN
+============================================================
+
+Projects page:
+
+PROJECTS
+
+Everything your company is delivering.
+
+[Search] [Filter] [View] [+ New project]
+
+SUMMARY
+
+5 Active
+1 Planning
+3 Need attention
+0 Completed
+
+PROJECTS
+
+AI Kiosk
+
+Client
+Owner
+24% progress
+4 open
+2 overdue
+1 blocked
+Due Nov 4
+
+Google Review Automation
+
+Client
+Owner
+20% progress
+3 open
+1 overdue
+Due Oct 4
+
+Hospital Management Platform
+
+Client
+Owner
+11% progress
+9 tasks
+3 overdue
+Due Oct 18
+
+etc.
+
+Do NOT overload cards.
+
+============================================================
+157 — FINAL PROJECT DETAIL
+============================================================
+
+PROJECT HEADER
+
+Hospital Management Platform
+
+Aarogya Hospitals
+
+Active
+
+Due Oct 18
+
+[Assign]
+[Add task]
+[More]
+
+Progress
+
+11%
+
+Tasks
+
+9
+
+Overdue
+
+3
+
+Blocked
+
+1
+
+Reviews
+
+2
+
+-----------------------------------
+
+OVERVIEW
+
+Current milestone
+
+Appointment API
+
+Needs attention
+
+3 overdue tasks
+
+Next action
+
+Complete API validation
+
+-----------------------------------
+
+WORK
+
+-----------------------------------
+
+MILESTONES
+
+-----------------------------------
+
+TEAM
+
+-----------------------------------
+
+FILES
+
+-----------------------------------
+
+MEETINGS
+
+-----------------------------------
+
+ACTIVITY
+
+============================================================
+158 — UX TEST
+============================================================
+
+Run these real workflows after implementation.
+
+TEST 1
+
+Manager assigns task.
+
+Expected:
+
+Task created.
+
+Employee notified.
+
+Project updated.
+
+Activity logged.
+
+============================================================
+
+TEST 2
+
+Employee updates task.
+
+Expected:
+
+Manager sees update.
+
+Project activity updates.
+
+Notification appears.
+
+============================================================
+
+TEST 3
+
+Employee submits review.
+
+Expected:
+
+Review queue increases.
+
+Manager notified.
+
+============================================================
+
+TEST 4
+
+Manager requests changes.
+
+Expected:
+
+Employee receives feedback.
+
+Task status changes.
+
+Activity logged.
+
+============================================================
+
+TEST 5
+
+Manager approves.
+
+Expected:
+
+Task completed.
+
+Project progress recalculated.
+
+Employee notified.
+
+Activity logged.
+
+============================================================
+
+TEST 6
+
+Client uploads file.
+
+Expected:
+
+Project file list updates.
+
+Relevant users notified.
+
+Activity logged.
+
+============================================================
+
+TEST 7
+
+Lead becomes Won.
+
+Expected:
+
+Confirmation.
+
+Client creation.
+
+Project creation if selected.
+
+Onboarding.
+
+Tasks.
+
+Activity.
+
+============================================================
+159 — DO NOT FAKE THE PRODUCT
+============================================================
+
+If a feature cannot currently be implemented because backend support is missing:
+
+DO NOT pretend it works.
+
+Build the correct UI architecture.
+
+Clearly isolate the missing integration.
+
+But implement everything that the existing stack supports.
+
+============================================================
+160 — DO NOT BREAK EXISTING DATA
+============================================================
+
+Preserve existing data.
+
+Migrate carefully.
+
+Do not randomly rename database fields.
+
+Do not delete existing records.
+
+============================================================
+161 — CODE QUALITY
+============================================================
+
+Use:
+
+Reusable components.
+
+Clear architecture.
+
+Typed data.
+
+Consistent naming.
+
+Error handling.
+
+Loading states.
+
+Permission checks.
+
+No giant monolithic components.
+
+No duplicated logic.
+
+No hardcoded business rules scattered throughout UI.
+
+============================================================
+162 — DESIGN TOKENS
+============================================================
+
+Centralize:
+
+Colors
+
+Typography
+
+Spacing
+
+Radius
+
+Shadows
+
+Transitions
+
+Breakpoints
+
+Component variants
+
+============================================================
+163 — FINAL VISUAL QUALITY CHECK
+============================================================
+
+Inspect every page at:
+
+Desktop
+
+Tablet
+
+Mobile
+
+Check:
+
+Alignment
+
+Spacing
+
+Typography
+
+Contrast
+
+Overflow
+
+Interaction
+
+Hierarchy
+
+Consistency
+
+============================================================
+164 — FINAL FUNCTIONAL QUALITY CHECK
+============================================================
+
+Click EVERY visible button.
+
+Open EVERY route.
+
+Submit EVERY form.
+
+Test EVERY filter.
+
+Test EVERY search.
+
+Test EVERY status transition.
+
+Test EVERY permission.
+
+Test EVERY notification.
+
+Test EVERY assignment.
+
+Test EVERY review.
+
+Test EVERY project.
+
+Test EVERY relationship.
+
+============================================================
+165 — FINAL PRODUCT PRINCIPLE
+============================================================
+
+LANCE should not feel like:
+
+"Another project management tool."
+
+It should feel like:
+
+"The place where the company runs."
+
+The user should be able to start the day in LANCE and understand:
+
+WHAT IS HAPPENING
+
+WHAT NEEDS ATTENTION
+
+WHO IS WORKING ON WHAT
+
+WHAT IS BLOCKED
+
+WHAT NEEDS APPROVAL
+
+WHAT CLIENTS NEED
+
+WHAT SALES NEEDS
+
+WHAT CHANGED
+
+WHAT TO DO NEXT
+
+And then execute that work without leaving LANCE.
+
+============================================================
+166 — FINAL COMMAND
+============================================================
+
+NOW TRANSFORM THE EXISTING LANCE APPLICATION.
+
+Do not merely produce a visual concept.
+
+Do not create static mockups.
+
+Do not stop at the Home page.
+
+Do not stop at Projects.
+
+Do not simply modify CSS.
+
+Actually improve:
+
+UX
+UI
+Architecture
+Navigation
+Workflows
+Interactions
+Permissions
+Data relationships
+Responsiveness
+Accessibility
+Performance
+Error handling
+Empty states
+Loading states
+Notifications
+Search
+AI
+Automation
+
+Preserve useful existing functionality.
+
+Improve everything that is weak.
+
+Remove unnecessary complexity.
+
+Add missing functionality where it materially improves the product.
+
+Make every interaction intentional.
+
+Make every page useful.
+
+Make every number actionable.
+
+Make every status understandable.
+
+Make every workflow connected.
+
+Make every role's experience appropriate.
+
+Make every screen feel like it belongs to the same product.
+
+============================================================
+FINAL STANDARD
+============================================================
+
+Think like you are launching LANCE globally.
+
+Not a college project.
+
+Not a prototype.
+
+Not a dashboard template.
+
+Not a CRUD application.
+
+A serious company operating system.
+
+The final product should make a user think:
+
+"I know exactly what is happening."
+
+"I know exactly what needs my attention."
+
+"I know exactly what I should do next."
+
+"I can manage my entire company from here."
+
+That is the standard.
+
+BUILD LANCE AT THE HIGHEST POSSIBLE PRODUCT QUALITY.

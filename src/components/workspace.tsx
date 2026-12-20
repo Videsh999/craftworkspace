@@ -5,6 +5,7 @@ import type { Appearance, WorkspacePayload } from "@/lib/types";
 import { UserButton } from "@/lib/auth/gates";
 import { useThemeOptional } from "./theme";
 import { Skeleton } from "./ui/display";
+import { readCached, readCachedAt } from "@/lib/offline";
 
 const WorkspaceContext = createContext<WorkspacePayload | null>(null);
 
@@ -35,9 +36,16 @@ function AppearanceBridge({ appearance }: { appearance: Appearance }) {
 export function WorkspaceProvider({ children }: { children: ReactNode }) {
   const q = useQuery({
     queryKey: ["workspace"],
-    queryFn: () => getWorkspace(),
+    queryFn: () =>
+      getWorkspace().catch((err) => {
+        const cached = readCached<WorkspacePayload>(["workspace"]);
+        if (cached) return cached;
+        throw err;
+      }),
+    initialData: () => readCached<WorkspacePayload>(["workspace"]),
+    initialDataUpdatedAt: () => readCachedAt(["workspace"]),
   });
-  if (q.isPending) {
+  if (q.isPending && !q.data) {
     return (
       <div className="flex min-h-dvh bg-background">
         <div className="hidden w-60 border-r border-border p-4 md:block">
@@ -49,7 +57,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
           </div>
         </div>
         <div className="flex-1 p-6">
-          <p className="text-sm text-muted-foreground">Loading TronX</p>
+          <p className="text-sm text-muted-foreground">Loading Craft</p>
           <Skeleton className="mt-6 h-8 w-48" />
           <div className="mt-6 grid gap-3 sm:grid-cols-3">
             <Skeleton className="h-28" />
@@ -60,7 +68,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       </div>
     );
   }
-  if (q.isError || !q.data) {
+  if (!q.data) {
     const detail = q.error instanceof Error ? q.error.message : "";
     return (
       <div className="grid min-h-dvh place-items-center p-6 text-center">

@@ -33,6 +33,7 @@ import {
   mapTask,
   mapTeam,
   mapTime,
+  TASK_JOINS,
   TASK_SELECT,
 } from "./map";
 import { ensureCommercialSeed, commercialBrief, countOverdueFollowUps } from "./commercial";
@@ -151,22 +152,34 @@ export const getDashboard = createServerFn({ method: "GET" })
 
     const projects = await sql`
       select p.id, p.name, p.color_key, p.status, p.due_date,
-        (select count(*)::int from tasks t where t.project_id = p.id and t.parent_id is null) as task_total,
-        (select count(*)::int from tasks t where t.project_id = p.id and t.parent_id is null and t.status = 'completed') as task_done,
-        (select count(*)::int from tasks t where t.project_id = p.id and t.parent_id is null and (t.blocked = true or t.status = 'blocked')) as blocked_count,
-        (select count(*)::int from tasks t where t.project_id = p.id and t.parent_id is null and t.status != 'completed' and t.due_date is not null and t.due_date < ${today}) as overdue_count
-      from projects p where p.org_id = ${org.id} order by p.name`;
+        coalesce(s.task_total, 0)::int as task_total,
+        coalesce(s.task_done, 0)::int as task_done,
+        coalesce(s.blocked_count, 0)::int as blocked_count,
+        coalesce(s.overdue_count, 0)::int as overdue_count
+      from projects p
+      left join (
+        select project_id,
+          count(*)::int as task_total,
+          count(*) filter (where status = 'completed')::int as task_done,
+          count(*) filter (where blocked = true or status = 'blocked')::int as blocked_count,
+          count(*) filter (where status != 'completed' and due_date is not null and due_date < ${today})::int as overdue_count
+        from tasks
+        where org_id = ${org.id} and parent_id is null
+        group by project_id
+      ) s on s.project_id = p.id
+      where p.org_id = ${org.id}
+      order by p.name`;
 
     const todayTasks = (
       await sql.query(
-        `select ${TASK_SELECT} from tasks t where t.org_id = $1 and t.parent_id is null and t.due_date = $2 and t.status != 'completed'${visible ? " and t.assignee_id = any($3::text[])" : ""} order by t.priority, t.title`,
+        `select ${TASK_SELECT} from tasks t ${TASK_JOINS} where t.org_id = $1 and t.parent_id is null and t.due_date = $2 and t.status != 'completed'${visible ? " and t.assignee_id = any($3::text[])" : ""} order by t.priority, t.title`,
         scopeParams,
       )
     ).map(mapTask);
 
     const overdueTasks = (
       await sql.query(
-        `select ${TASK_SELECT} from tasks t where t.org_id = $1 and t.parent_id is null and t.status != 'completed' and t.due_date is not null and t.due_date < $2${visible ? " and t.assignee_id = any($3::text[])" : ""} order by t.due_date limit 8`,
+        `select ${TASK_SELECT} from tasks t ${TASK_JOINS} where t.org_id = $1 and t.parent_id is null and t.status != 'completed' and t.due_date is not null and t.due_date < $2${visible ? " and t.assignee_id = any($3::text[])" : ""} order by t.due_date limit 8`,
         scopeParams,
       )
     ).map(mapTask);
@@ -183,21 +196,37 @@ export const getDashboard = createServerFn({ method: "GET" })
       visible ? [org.id, twoWeeksAgo, weekAgo, visible] : [org.id, twoWeeksAgo, weekAgo],
     );
     const blockedRows = await sql.query<{ id: string; title: string; blocked_reason: string; updated_at: string; assignee_id: string | null; blocked_at: string | null }>(
-      `select t.id, t.title, t.blocked_reason, t.updated_at, t.assignee_id,
-        (select max(a.created_at) from activity_logs a where a.entity_type = 'task' and a.entity_id = t.id and a.action = 'blocked') as blocked_at
+      `select t.id, t.title, t.blocked_reason, t.updated_at, t.assignee_id, a.blocked_at
        from tasks t
+       left join (
+         select entity_id, max(created_at) as blocked_at
+         from activity_logs
+         where org_id = $1 and entity_type = 'task' and action = 'blocked'
+         group by entity_id
+       ) a on a.entity_id = t.id
        where t.org_id = $1 and t.parent_id is null and (t.blocked = true or t.status = 'blocked')${visible ? " and t.assignee_id = any($2::text[])" : ""}
-       order by coalesce((select max(a.created_at) from activity_logs a where a.entity_type = 'task' and a.entity_id = t.id and a.action = 'blocked'), t.updated_at) asc
+       order by coalesce(a.blocked_at, t.updated_at) asc
        limit 6`,
       visible ? [org.id, visible] : [org.id],
     );
 
     const workloadRows = await sql<{ profile_id: string; name: string; active: number; completed: number; overdue: number }>`
       select p.id as profile_id, p.display_name as name,
-        (select count(*)::int from tasks t where t.assignee_id = p.id and t.parent_id is null and t.status not in ('completed','backlog')) as active,
-        (select count(*)::int from tasks t where t.assignee_id = p.id and t.parent_id is null and t.status = 'completed') as completed,
-        (select count(*)::int from tasks t where t.assignee_id = p.id and t.parent_id is null and t.status != 'completed' and t.due_date is not null and t.due_date < ${today}) as overdue
-      from profiles p where p.org_id = ${org.id} and p.status = 'active' order by active desc, name`;
+        coalesce(w.active, 0)::int as active,
+        coalesce(w.completed, 0)::int as completed,
+        coalesce(w.overdue, 0)::int as overdue
+      from profiles p
+      left join (
+        select assignee_id,
+          count(*) filter (where status not in ('completed','backlog'))::int as active,
+          count(*) filter (where status = 'completed')::int as completed,
+          count(*) filter (where status != 'completed' and due_date is not null and due_date < ${today})::int as overdue
+        from tasks
+        where org_id = ${org.id} and parent_id is null and assignee_id is not null
+        group by assignee_id
+      ) w on w.assignee_id = p.id
+      where p.org_id = ${org.id} and p.status = 'active'
+      order by active desc, name`;
 
     const upcomingTasks = visible
       ? await sql.query<{ id: string; title: string; due_date: string }>(
@@ -356,12 +385,25 @@ export const getDashboard = createServerFn({ method: "GET" })
     };
   });
 
+const PROJECT_JOINS = `
+  left join (
+    select project_id,
+      count(*)::int as task_total,
+      count(*) filter (where status = 'completed')::int as task_done,
+      count(*) filter (where status != 'completed' and due_date is not null and due_date < current_date)::int as task_overdue,
+      count(*) filter (where blocked = true or status = 'blocked')::int as task_blocked
+    from tasks
+    where parent_id is null
+    group by project_id
+  ) ps on ps.project_id = p.id
+`;
+
 const PROJECT_SELECT = `
   p.*,
-  (select count(*)::int from tasks t where t.project_id = p.id and t.parent_id is null) as task_total,
-  (select count(*)::int from tasks t where t.project_id = p.id and t.parent_id is null and t.status = 'completed') as task_done,
-  (select count(*)::int from tasks t where t.project_id = p.id and t.parent_id is null and t.status != 'completed' and t.due_date is not null and t.due_date < current_date) as task_overdue,
-  (select count(*)::int from tasks t where t.project_id = p.id and t.parent_id is null and (t.blocked = true or t.status = 'blocked')) as task_blocked
+  coalesce(ps.task_total, 0)::int as task_total,
+  coalesce(ps.task_done, 0)::int as task_done,
+  coalesce(ps.task_overdue, 0)::int as task_overdue,
+  coalesce(ps.task_blocked, 0)::int as task_blocked
 `;
 
 export const listProjects = createServerFn({ method: "GET" })
@@ -371,14 +413,14 @@ export const listProjects = createServerFn({ method: "GET" })
     const rows =
       me.role === "employee"
         ? await sql.query(
-            `select ${PROJECT_SELECT} from projects p where p.org_id = $1 and (
+            `select ${PROJECT_SELECT} from projects p ${PROJECT_JOINS} where p.org_id = $1 and (
               p.owner_id = $2
               or exists (select 1 from project_members pm where pm.project_id = p.id and pm.profile_id = $2)
               or exists (select 1 from tasks t where t.project_id = p.id and t.assignee_id = $2)
             ) order by p.name`,
             [org.id, me.id],
           )
-        : await sql.query(`select ${PROJECT_SELECT} from projects p where p.org_id = $1 order by p.name`, [org.id]);
+        : await sql.query(`select ${PROJECT_SELECT} from projects p ${PROJECT_JOINS} where p.org_id = $1 order by p.name`, [org.id]);
     const members = await sql<{ project_id: string; profile_id: string; role: string }>`
       select project_id, profile_id, role from project_members pm join projects p on p.id = pm.project_id where p.org_id = ${org.id}`;
     const map = new Map<string, string[]>();
@@ -401,7 +443,7 @@ export const getProject = createServerFn({ method: "GET" })
   .handler(async ({ context, data: id }) => {
     const { sql, me, org } = await ensureActor(context.userId);
     await ensureClientDesk(sql, org.id, me.id);
-    const rows = await sql.query(`select ${PROJECT_SELECT} from projects p where p.id = $1 and p.org_id = $2`, [id, org.id]);
+    const rows = await sql.query(`select ${PROJECT_SELECT} from projects p ${PROJECT_JOINS} where p.id = $1 and p.org_id = $2`, [id, org.id]);
     if (!rows[0]) return null;
     const memberRows = await sql<{ profile_id: string; role: string }>`select profile_id, role from project_members where project_id = ${id}`;
     const memberRoles: Record<string, ProjectMemberRole> = {};
@@ -422,7 +464,7 @@ export const getProject = createServerFn({ method: "GET" })
           `
         )[0] ?? null
       : null;
-    const tasks = (await sql.query(`select ${TASK_SELECT} from tasks t where t.project_id = $1 and t.parent_id is null order by t.created_at`, [id])).map(mapTask);
+    const tasks = (await sql.query(`select ${TASK_SELECT} from tasks t ${TASK_JOINS} where t.project_id = $1 and t.parent_id is null order by t.created_at`, [id])).map(mapTask);
     const milestones = (await sql`select * from milestones where project_id = ${id} order by due_date nulls last`).map(mapMilestone);
     const files = (await sql`select * from attachments where project_id = ${id} order by created_at desc`).map(mapAttachment);
     const activity = (await sql`select * from activity_logs where org_id = ${org.id} and entity_id = ${id} order by created_at desc limit 20`).map(mapActivity);
@@ -522,7 +564,7 @@ export const listTasks = createServerFn({ method: "GET" })
       clauses.push(`(t.title ilike $${params.length} or t.description ilike $${params.length})`);
     }
     const rows = await sql.query(
-      `select ${TASK_SELECT} from tasks t where ${clauses.join(" and ")} order by case t.priority when 'urgent' then 0 when 'high' then 1 when 'medium' then 2 else 3 end, t.due_date nulls last, t.updated_at desc`,
+      `select ${TASK_SELECT} from tasks t ${TASK_JOINS} where ${clauses.join(" and ")} order by case t.priority when 'urgent' then 0 when 'high' then 1 when 'medium' then 2 else 3 end, t.due_date nulls last, t.updated_at desc`,
       params,
     );
     return rows.map(mapTask);
@@ -533,10 +575,10 @@ export const getTask = createServerFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async ({ context, data: id }) => {
     const { sql, org } = await ensureActor(context.userId);
-    const rows = await sql.query(`select ${TASK_SELECT} from tasks t where t.id = $1 and t.org_id = $2`, [id, org.id]);
+    const rows = await sql.query(`select ${TASK_SELECT} from tasks t ${TASK_JOINS} where t.id = $1 and t.org_id = $2`, [id, org.id]);
     if (!rows[0]) return null;
     const task = mapTask(rows[0]);
-    const subtasks = (await sql.query(`select ${TASK_SELECT} from tasks t where t.parent_id = $1 order by t.created_at`, [id])).map(mapTask);
+    const subtasks = (await sql.query(`select ${TASK_SELECT} from tasks t ${TASK_JOINS} where t.parent_id = $1 order by t.created_at`, [id])).map(mapTask);
     const checklist = (await sql`select * from checklist_items where task_id = ${id} order by position`).map(mapChecklist);
     const comments = (await sql`select * from comments where task_id = ${id} order by created_at`).map(mapComment);
     const files = (await sql`select * from attachments where task_id = ${id} order by created_at desc`).map(mapAttachment);
@@ -1318,7 +1360,7 @@ export const inviteMember = createServerFn({ method: "POST" })
     const general = await sql`select id from channels where org_id = ${org.id} and name = ${"general"} limit 1`;
     if (general[0]) await sql`insert into channel_members (channel_id, profile_id) values (${general[0].id as string}, ${id}) on conflict do nothing`;
     await writeAudit(sql, org.id, me.id, "member.invited", "profile", id, `Invited ${name}`);
-    await notify(sql, org.id, id, "employee", "You're enrolled in TronX", `Your employee ID is ${code}. Sign in with ${email}.`, "/");
+    await notify(sql, org.id, id, "employee", "You're enrolled in Craft", `Your employee ID is ${code}. Sign in with ${email}.`, "/");
     return { id, employeeCode: code };
   });
 
@@ -1330,7 +1372,7 @@ export const askLanceAi = createServerFn({ method: "POST" })
     const prompt = data.prompt.trim();
     if (!prompt) return { ok: false as const, error: "Ask something first." };
     const apiKey = process.env.XAI_API_KEY;
-    if (!apiKey) return { ok: false as const, error: "TronX AI is not available in this environment." };
+    if (!apiKey) return { ok: false as const, error: "Craft is not available in this environment." };
 
     const today = new Date().toISOString().slice(0, 10);
     const visible = await visibleProfileIds(sql, org.id, me);
@@ -1367,7 +1409,7 @@ export const askLanceAi = createServerFn({ method: "POST" })
         )
       : await sql`select summary, created_at from activity_logs where org_id = ${org.id} order by created_at desc limit 12`;
     const memberFilter = visible ? members.filter((m) => visible.includes(String(m.id))) : members;
-    const system = `You are TronX AI, the internal operations assistant for ${org.name}.
+    const system = `You are Craft, the internal operations assistant for ${org.name}.
 Today is ${today}. The current user is ${me.displayName} (${me.role}, ${me.title}).
 Answer using only the workspace data below. Be concise, specific, and operational. Use markdown. Do not invent people or projects.
 Respect role permissions: never reveal information the current user is not authorized to access.
@@ -1395,7 +1437,7 @@ Recent activity: ${JSON.stringify(recent)}`;
         ],
       }),
     });
-    if (!res.ok) return { ok: false as const, error: `TronX AI is temporarily unavailable (${res.status}).` };
+    if (!res.ok) return { ok: false as const, error: `Craft is temporarily unavailable (${res.status}).` };
     const body = (await res.json()) as { choices?: { message?: { content?: string } }[] };
     return { ok: true as const, text: body.choices?.[0]?.message?.content ?? "No response." };
   });

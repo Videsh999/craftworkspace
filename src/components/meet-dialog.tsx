@@ -119,7 +119,7 @@ export function MeetDialog({
   function copyMeet() {
     const href = googleMeetHref(meetUrl);
     if (!href) {
-      toast.error("Paste the Google Meet link first. TronX does not create one.");
+      toast.error("Paste the Google Meet link first. Craft does not create one.");
       return;
     }
     void navigator.clipboard.writeText(href);
@@ -162,7 +162,7 @@ export function MeetDialog({
         {step === "form" ? (
           <div className="mt-4 space-y-3">
             <p className="text-sm text-muted-foreground">
-              TronX saves the meeting. Google Meet creates the room. Open Meet, copy the address, and paste it here before you save.
+              Craft saves the meeting. Google Meet creates the room. Open Meet, copy the address, and paste it here before you save.
             </p>
             <div className="space-y-1.5">
               <Label htmlFor="meet-title">Title</Label>

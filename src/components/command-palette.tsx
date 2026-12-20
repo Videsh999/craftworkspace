@@ -214,7 +214,7 @@ export function CommandPalette({
               <Item icon={Video} label="Meetings" onSelect={() => go("/meetings")} />
               <Item icon={CalendarDays} label="Calendar" onSelect={() => go("/calendar")} />
               <Item icon={Bell} label="Inbox" onSelect={() => go("/inbox")} />
-              <Item icon={Sparkles} label="TronX AI" onSelect={() => go("/ai")} />
+              <Item icon={Sparkles} label="Ask Craft" onSelect={() => go("/ai")} />
               <Item icon={Settings} label="Appearance" onSelect={() => go("/settings")} />
             </Command.Group>
             ) : null}

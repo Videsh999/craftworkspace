@@ -23,7 +23,7 @@ function AnalyticsPage() {
   const explain = useMutation({
     mutationFn: (prompt: string) => askLanceAi({ data: { prompt } }),
     onSuccess: (res) => {
-      setInsight(res.ok ? res.text : res.error.includes("not available") ? "TronX AI is not connected. The points above are still calculated from the records." : res.error);
+      setInsight(res.ok ? res.text : res.error.includes("not available") ? "Craft is not connected. The points above are still calculated from the records." : res.error);
     },
   });
   if (q.isPending) return <Skeleton className="h-96" />;
@@ -57,7 +57,7 @@ function AnalyticsPage() {
               )
             }
           >
-            {explain.isPending ? "Asking TronX…" : "Explain with TronX"}
+            {explain.isPending ? "Asking Craft…" : "Explain with Craft"}
           </Button>
         </div>
         <ul className="mt-3 space-y-2">

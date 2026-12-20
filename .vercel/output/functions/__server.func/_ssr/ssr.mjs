@@ -1,13 +1,14 @@
-import { r as __exportAll$1 } from "../_runtime.mjs";
+import { r as __exportAll } from "../_runtime.mjs";
+import { t as __exportAll$1 } from "./rolldown-runtime-D7D4PA-g.mjs";
 import { u as require_react } from "../_libs/@floating-ui/react-dom+[...].mjs";
-import { A as _getRenderedMatches, B as isNotFound, D as getStylesheetHref, E as getScriptPreloadAttrs, F as isRedirect, I as isResolvedRedirect, L as parseRedirect, M as invariant, O as resolveManifestAssetLink, a as isSsrResponse, c as stripSsrResponseBody, f as RouterProvider, i as disposeSsrResponseDetached, j as executeRewriteInput, k as resolveManifestCssLink, n as bindSsrResponseToRequest, o as normalizeSsrResponse, r as defineHandlerCallback, s as replaceSsrResponse, t as renderRouterToStream, z as rootRouteId } from "../_libs/@tanstack/react-router+[...].mjs";
-import { n as createMemoryHistory } from "../_libs/tanstack__history.mjs";
-import { a as getOrigin, c as createSerializationAdapter, d as toCrossJSONAsync, f as toCrossJSONStream, i as getNormalizedURL, l as makeSerovalPlugin, n as mergeHeaders, o as defaultSerovalPlugins, r as attachRouterServerSsrUtils, s as createRawStreamRPCPlugin, t as waitForRequest, u as fromJSON } from "../_libs/@tanstack/router-core+[...].mjs";
+import { A as toCrossJSONStream, B as invariant, D as fromJSON, F as resolveManifestAssetLink, I as resolveManifestCssLink, J as rootRouteId, K as isRedirect, L as waitForReason, N as getScriptPreloadAttrs, P as getStylesheetHref, R as _getRenderedMatches, U as isDangerousProtocol, W as isPromise, Y as isNotFound, a as isSsrResponse, c as stripSsrResponseBody, i as disposeSsrResponse, k as toCrossJSONAsync, m as RouterProvider, n as bindSsrResponseToRequest, o as normalizeSsrResponse, q as parseRedirect, r as defineHandlerCallback, s as replaceSsrResponse, t as renderRouterToStream, z as executeRewriteInput } from "../_libs/@tanstack/react-router+[...].mjs";
+import { n as createServerHistory } from "../_libs/tanstack__history.mjs";
+import { a as defaultSerovalDeserializerPlugins, i as createRawStreamRPCPlugin, n as attachRouterServerSsrUtils, o as makeSerovalPlugin, r as getNormalizedURL, s as createSerializationAdapter, t as mergeHeaders } from "../_libs/@tanstack/router-core+[...].mjs";
 import { c as require_jsx_runtime } from "../_libs/@radix-ui/react-collection+[...].mjs";
 import { n as setCookie, r as toResponse, t as H3Event } from "../_libs/h3-v2+rou3.mjs";
 import { AsyncLocalStorage } from "node:async_hooks";
 //#region node_modules/.nitro/vite/services/ssr/index.js
-var ssr_exports = /* @__PURE__ */ __exportAll$1({
+var ssr_exports = /* @__PURE__ */ __exportAll({
 	a: () => getServerFnById,
 	createServerEntry: () => createServerEntry,
 	default: () => server_default,
@@ -15,21 +16,10 @@ var ssr_exports = /* @__PURE__ */ __exportAll$1({
 	n: () => createMiddleware,
 	o: () => getRequest,
 	r: () => createServerFn,
-	s: () => __exportAll,
 	t: () => server_exports
 });
 require_react();
 var import_jsx_runtime = require_jsx_runtime();
-var __defProp = Object.defineProperty;
-var __exportAll = (all, no_symbols) => {
-	let target = {};
-	for (var name in all) __defProp(target, name, {
-		get: all[name],
-		enumerable: true
-	});
-	if (!no_symbols) __defProp(target, Symbol.toStringTag, { value: "Module" });
-	return target;
-};
 function StartServer(props) {
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(RouterProvider, { router: props.router });
 }
@@ -44,7 +34,7 @@ var globalObj$1 = globalThis;
 if (!globalObj$1[GLOBAL_EVENT_STORAGE_KEY]) globalObj$1[GLOBAL_EVENT_STORAGE_KEY] = new AsyncLocalStorage();
 var eventStorage = globalObj$1[GLOBAL_EVENT_STORAGE_KEY];
 function isPromiseLike(value) {
-	return typeof value.then === "function";
+	return (typeof value === "object" || typeof value === "function") && value !== null && typeof value.then === "function";
 }
 function getSetCookieValues(headers) {
 	const headersWithSetCookie = headers;
@@ -61,13 +51,23 @@ function mergeEventResponseHeaders(response, event) {
 	for (const cookie of responseSetCookies) response.headers.append("set-cookie", cookie);
 	for (const cookie of eventSetCookies) response.headers.append("set-cookie", cookie);
 }
-function attachResponseHeaders(value, event) {
-	if (isPromiseLike(value)) return value.then((resolved) => {
-		if (resolved instanceof Response) mergeEventResponseHeaders(resolved, event);
-		return resolved;
-	});
-	if (value instanceof Response) mergeEventResponseHeaders(value, event);
-	return value;
+function finalizeResponse(value, event) {
+	const response = ensureResponse(value);
+	mergeEventResponseHeaders(response, event);
+	return response;
+}
+function finalizeMaybeResponse(value, event) {
+	if (isPromiseLike(value)) return Promise.resolve(value).then((resolved) => finalizeResponse(resolved, event), (error) => finalizeResponse(handleResponseError(error), event));
+	return finalizeResponse(value, event);
+}
+function ensureResponse(value) {
+	if (value instanceof Response) return value;
+	return new Response("Internal Server Error", { status: 500 });
+}
+function handleResponseError(error) {
+	if (error instanceof Response) return error;
+	if (error instanceof Error) throw error;
+	return new Response("Internal Server Error", { status: 500 });
 }
 function requestHandler(handler) {
 	return (request, requestOpts) => {
@@ -81,7 +81,13 @@ function requestHandler(handler) {
 			});
 			throw error;
 		}
-		return toResponse(attachResponseHeaders(eventStorage.run({ h3Event }, () => handler(request, requestOpts)), h3Event), h3Event);
+		let response;
+		try {
+			response = eventStorage.run({ h3Event }, () => handler(request, requestOpts));
+		} catch (error) {
+			response = handleResponseError(error);
+		}
+		return toResponse(finalizeMaybeResponse(response, h3Event), h3Event);
 	};
 }
 function getH3Event() {
@@ -118,7 +124,7 @@ var HEADERS = { TSS_SHELL: "X-TSS_SHELL" };
 * the dev styles URL for route-scoped CSS collection.
 */
 async function getStartManifest(matchedRoutes) {
-	const { tsrStartManifest } = await import("../_tanstack-start-manifest_v-BtEWriWo.mjs");
+	const { tsrStartManifest } = await import("../_tanstack-start-manifest_v-DApeCJ68.mjs");
 	const startManifest = tsrStartManifest();
 	let routes = startManifest.routes;
 	routes[rootRouteId];
@@ -140,205 +146,397 @@ async function getStartManifest(matchedRoutes) {
 var manifest = {
 	"03f47c37305e7402d7443ea543a23ccf3db3be53450bc0a678b724f91b85fd59": {
 		functionName: "listProjects_createServerFn_handler",
-		importer: () => import("./fns-CjbglzB4.mjs")
+		importer: () => import("./fns-Bebecle7.mjs")
 	},
 	"07a26c15da5ba01692a96d025845b1dcc299aec6fa006a8f1b3c766a05808ec7": {
 		functionName: "inviteMember_createServerFn_handler",
-		importer: () => import("./fns-CjbglzB4.mjs")
+		importer: () => import("./fns-Bebecle7.mjs")
 	},
-	"1aad18c9bb0c68fe122cfe53c431d44d724f3315054b383fb0242b5331c3d940": {
-		functionName: "askTronxAi_createServerFn_handler",
-		importer: () => import("./fns-CjbglzB4.mjs")
+	"0a6cbe34623d9aba5157cf59f405de562b49f30700edbf0c0f9745073e2277a8": {
+		functionName: "rescheduleEvent_createServerFn_handler",
+		importer: () => import("./meetings-rcsmH5FD.mjs")
+	},
+	"0b9fda0b7c661de3c6d6b17a3c3096bd8ff4f702a2665cbf6cdf6aa7df77ac50": {
+		functionName: "addSalesUpdate_createServerFn_handler",
+		importer: () => import("./clients-CZBoKJbQ.mjs")
+	},
+	"0fc7629cec4427977b3057f45f776095ad302376fb82f8a730b42f2efcd2ebb4": {
+		functionName: "getEmployeeInvite_createServerFn_handler",
+		importer: () => import("./people-BQeGQWm2.mjs")
+	},
+	"154d709400d9267f3cb072c9c45845e9be08fb11060b0e577f9fe0fbe33d56bc": {
+		functionName: "listLeads_createServerFn_handler",
+		importer: () => import("./commercial-B1FgH75O.mjs")
+	},
+	"1ec36882715ec62aa669cc281abc673d1c9ea1253e63d890a06e5479f8ccf930": {
+		functionName: "getFinanceBoard_createServerFn_handler",
+		importer: () => import("./commercial-B1FgH75O.mjs")
 	},
 	"1faf4fb973ae17893b2883efbf91dd4795c92133d809485a348e452d75632c2c": {
 		functionName: "markNotificationsRead_createServerFn_handler",
-		importer: () => import("./fns-CjbglzB4.mjs")
+		importer: () => import("./fns-Bebecle7.mjs")
 	},
 	"1fee03a4ecc8e706bd8c5187188fc5733e2db31ec9c337a082a5c5cb7503a3c7": {
 		functionName: "startTimer_createServerFn_handler",
-		importer: () => import("./fns-CjbglzB4.mjs")
+		importer: () => import("./fns-Bebecle7.mjs")
+	},
+	"1ffba56f33b09a39187c016922286bbf7f9f449faf4b95efc07faea0b4c5bb5d": {
+		functionName: "createLead_createServerFn_handler",
+		importer: () => import("./commercial-B1FgH75O.mjs")
+	},
+	"27903f7c314fc42796a15e7e64f697d2cb59eda0330b050fdd41c51700f0d259": {
+		functionName: "googleCalendarProbe_createServerFn_handler",
+		importer: () => import("./meetings-rcsmH5FD.mjs")
+	},
+	"2ba0f260d0d047dd92fa84378860f027fd954dd7f3d03c3cb11c2a745bd32060": {
+		functionName: "issueClientPack_createServerFn_handler",
+		importer: () => import("./clients-CZBoKJbQ.mjs")
 	},
 	"2c4985e96c199268f7f639534cb5e8e31d6b19d43286bf77416413db60ffde26": {
 		functionName: "fetchSessionUser_createServerFn_handler",
-		importer: () => import("../__root-D0lAqal6.mjs")
+		importer: () => import("../__root-BRc1C6fp.mjs")
+	},
+	"2f1fb47e760019f860ab687a3eb353d0562cf6512277aef1fecdcb4a26b59277": {
+		functionName: "addLeadActivity_createServerFn_handler",
+		importer: () => import("./commercial-B1FgH75O.mjs")
 	},
 	"314d564bc4432b74b06860e726bafd7c90c924fdec6cf0265831e52d85afe8d8": {
 		functionName: "updateTask_createServerFn_handler",
-		importer: () => import("./fns-CjbglzB4.mjs")
+		importer: () => import("./fns-Bebecle7.mjs")
+	},
+	"3238087f3386e573da8de64875f3174084efeeb23027f51f92b4a682ba498207": {
+		functionName: "startOnboarding_createServerFn_handler",
+		importer: () => import("./onboarding-xVKIeP4U.mjs")
+	},
+	"3339840be2248a9b0e121a2f7dadb8631a8c3a6e99e56bea3cdf5d051d104375": {
+		functionName: "createFinance_createServerFn_handler",
+		importer: () => import("./commercial-B1FgH75O.mjs")
+	},
+	"368ed3bca0179d6dc3bfcebc53d1b5e8097679d3fbb27953993bfa66f20fdeda": {
+		functionName: "getChannelPresence_createServerFn_handler",
+		importer: () => import("./fns-Bebecle7.mjs")
+	},
+	"372736f413eb70c2f02ad63c3c0dfeb83416723d83ac2a92bfeab2d3257a2495": {
+		functionName: "saveClient_createServerFn_handler",
+		importer: () => import("./clients-CZBoKJbQ.mjs")
+	},
+	"3a54e6421f9e98c780a4edd360fa15ced677713ebb2540da2da934499c6195ad": {
+		functionName: "createGroupChannel_createServerFn_handler",
+		importer: () => import("./fns-Bebecle7.mjs")
+	},
+	"3b0bf1e2dd8c82771f61106e6f6792f3a7415592066e0765921cde8ca28f7b88": {
+		functionName: "listMeetings_createServerFn_handler",
+		importer: () => import("./meetings-rcsmH5FD.mjs")
 	},
 	"40139dbbb0d16d80861b47715a77ef55a6ace2a05b4c2bc10dafa6282bcf4581": {
 		functionName: "listMessages_createServerFn_handler",
-		importer: () => import("./fns-CjbglzB4.mjs")
+		importer: () => import("./fns-Bebecle7.mjs")
+	},
+	"42f175cf2ea06b986f9e9ae45a0285e71d37fc4a1b03b623a0b6db6766264e68": {
+		functionName: "acceptInvitation_createServerFn_handler",
+		importer: () => import("./people-BQeGQWm2.mjs")
+	},
+	"47c1d7c5b33c83e9c5745a4d2be25edb20a61ea3287792af648445eed7686be9": {
+		functionName: "listSalesUpdates_createServerFn_handler",
+		importer: () => import("./clients-CZBoKJbQ.mjs")
+	},
+	"4a0576a6a27d790f824e44b4a39a833ddbe1b7bffcafaa699778ff26361b5e80": {
+		functionName: "updateProjectMemberRole_createServerFn_handler",
+		importer: () => import("./people-BQeGQWm2.mjs")
+	},
+	"4a77eebd1bffad8105659f21b368a2f9f3bb2766c55cbefbc61d37e0c209b0a6": {
+		functionName: "getClient_createServerFn_handler",
+		importer: () => import("./clients-CZBoKJbQ.mjs")
 	},
 	"4b7c74445b8a677f03c5007fec61ada7c69581953c832b505253b8eb5664d0a9": {
 		functionName: "listNotifications_createServerFn_handler",
-		importer: () => import("./fns-CjbglzB4.mjs")
+		importer: () => import("./fns-Bebecle7.mjs")
 	},
 	"4c4c30fa918c71526a397cf23eeebbb8aeaafef02db54bfe092584afe45f82d7": {
 		functionName: "getAdmin_createServerFn_handler",
-		importer: () => import("./fns-CjbglzB4.mjs")
+		importer: () => import("./fns-Bebecle7.mjs")
+	},
+	"5023eb88bece013e8fcfc5fea918138050ee0d135659554ffd26509e7db0ee47": {
+		functionName: "pingTyping_createServerFn_handler",
+		importer: () => import("./fns-Bebecle7.mjs")
+	},
+	"5189d8464f7ee74ef013dee3bafe4091b2d0e273247025008a65078009402937": {
+		functionName: "getInvitation_createServerFn_handler",
+		importer: () => import("./people-BQeGQWm2.mjs")
+	},
+	"521c4fabee82f0d12e1d33a1e71f760f97a4be040bc7587f3fb6045edfe9c229": {
+		functionName: "listClientWorkFor_createServerFn_handler",
+		importer: () => import("./clients-CZBoKJbQ.mjs")
 	},
 	"52d4c5684213e1d9364b77676a4e4a2d0b339a3432356893bb90f2e0d07ac560": {
 		functionName: "openDirectMessage_createServerFn_handler",
-		importer: () => import("./fns-CjbglzB4.mjs")
+		importer: () => import("./fns-Bebecle7.mjs")
 	},
 	"530839d64b9e7f530c678a40e0cd83b68d89cb3ade688966ad9210866de07ce0": {
 		functionName: "listEvents_createServerFn_handler",
-		importer: () => import("./fns-CjbglzB4.mjs")
+		importer: () => import("./fns-Bebecle7.mjs")
+	},
+	"596896cca8dfe966dffadf1aa461ab758a7f9fe58ac2f5744530ef90cf7335bb": {
+		functionName: "getOnboarding_createServerFn_handler",
+		importer: () => import("./onboarding-xVKIeP4U.mjs")
 	},
 	"5e72e0cabfada41a517ce8ac95fa1d791e779ac4c0228dd6be1aebf91ba9e98d": {
 		functionName: "listAnnouncements_createServerFn_handler",
-		importer: () => import("./people-u3mmrOMS.mjs")
+		importer: () => import("./people-BQeGQWm2.mjs")
 	},
 	"5ee461b4a0c456c03572865f4686b96998f61e7d7215b3905cf80801ddc7e851": {
 		functionName: "listDepartments_createServerFn_handler",
-		importer: () => import("./people-u3mmrOMS.mjs")
+		importer: () => import("./people-BQeGQWm2.mjs")
+	},
+	"5f982616a64d5295e4a3da44b2b96bbc51d8971c9ca7767ce1b3c70fe0ab4357": {
+		functionName: "listMyClientWork_createServerFn_handler",
+		importer: () => import("./clients-CZBoKJbQ.mjs")
 	},
 	"620608cc1c75e7d99b3d33e40f486f24a251bc74ee6ad12bc3c373845a5df545": {
 		functionName: "toggleReaction_createServerFn_handler",
-		importer: () => import("./fns-CjbglzB4.mjs")
+		importer: () => import("./fns-Bebecle7.mjs")
+	},
+	"6213e4350b9f7410e51651bd011694cca022ffb2ebe507a07f7e40defcfd7e4d": {
+		functionName: "updateMeeting_createServerFn_handler",
+		importer: () => import("./meetings-rcsmH5FD.mjs")
 	},
 	"6dffcb81d0b4aab913a54d97f5a92eaab16cca1b41db6d5f83df5b7d41f6c623": {
 		functionName: "listFiles_createServerFn_handler",
-		importer: () => import("./fns-CjbglzB4.mjs")
+		importer: () => import("./fns-Bebecle7.mjs")
 	},
 	"72211a908303779876ba035da9199fa5865a0e7712fefe5e5a3e829c1a7e405c": {
 		functionName: "editMessage_createServerFn_handler",
-		importer: () => import("./fns-CjbglzB4.mjs")
+		importer: () => import("./fns-Bebecle7.mjs")
+	},
+	"7229f9cc6d948c411362d363591ce5f9e3eaff91330cc571bc0c77492d2bf979": {
+		functionName: "useCalendarMeetLink_createServerFn_handler",
+		importer: () => import("./meetings-rcsmH5FD.mjs")
+	},
+	"7fe13f3ae5602bcd7676d17459be550b5efe9719aa09ad59b15520a47289082c": {
+		functionName: "addClientWork_createServerFn_handler",
+		importer: () => import("./clients-CZBoKJbQ.mjs")
 	},
 	"803e0bd7de18277d082fc1c212522d830dbff1209b059aed96f87b162f113b10": {
 		functionName: "duplicateTask_createServerFn_handler",
-		importer: () => import("./fns-CjbglzB4.mjs")
+		importer: () => import("./fns-Bebecle7.mjs")
 	},
 	"815acc2a07a197e59ef5c40c0e8eb1d1910e34351c967092e6dae469e6c42c1b": {
 		functionName: "addProjectMember_createServerFn_handler",
-		importer: () => import("./people-u3mmrOMS.mjs")
+		importer: () => import("./people-BQeGQWm2.mjs")
+	},
+	"81923190b4026147ad60c70d9a673ce28d277d60dba011877cc804a01873e328": {
+		functionName: "createMeeting_createServerFn_handler",
+		importer: () => import("./meetings-rcsmH5FD.mjs")
+	},
+	"84c8484f85c6fb38431895223a9180b3110bb286399f448ca22680e66244fb7b": {
+		functionName: "getLead_createServerFn_handler",
+		importer: () => import("./commercial-B1FgH75O.mjs")
+	},
+	"86dad659657d259ad6034857beeba9f50aa249a90e3d87dbf2c30c70ceb8d81b": {
+		functionName: "addClientLetter_createServerFn_handler",
+		importer: () => import("./clients-CZBoKJbQ.mjs")
 	},
 	"87bafe2938a189cee4300e5a52b365cc9a2b5daf8d1a76b83e6464033714ff4b": {
 		functionName: "updateOrgSettings_createServerFn_handler",
-		importer: () => import("./people-u3mmrOMS.mjs")
+		importer: () => import("./people-BQeGQWm2.mjs")
+	},
+	"883ef9b2a83a6597cb6e7edc61f914ff8d0683b89b43bf9011dc6e15421c78aa": {
+		functionName: "getMeeting_createServerFn_handler",
+		importer: () => import("./meetings-rcsmH5FD.mjs")
 	},
 	"8a9eea916f583a0e8d841a3b27782831911de1ab7bff833e78e31cb5b8effd5e": {
 		functionName: "searchAll_createServerFn_handler",
-		importer: () => import("./fns-CjbglzB4.mjs")
+		importer: () => import("./fns-Bebecle7.mjs")
+	},
+	"8b504e5109b2a7a8e273f7c5f58c09b759bd5916d7661925966724c459b0f22f": {
+		functionName: "listFinance_createServerFn_handler",
+		importer: () => import("./commercial-B1FgH75O.mjs")
 	},
 	"8b9439757133813db630daba7c76f8dd91491986a888ecc02e4c98675b500cd0": {
 		functionName: "listChannels_createServerFn_handler",
-		importer: () => import("./fns-CjbglzB4.mjs")
+		importer: () => import("./fns-Bebecle7.mjs")
+	},
+	"8ca31b4c1bc1806476ba3cc30c564a598388e9a9c37b2563dd4867ad43bd399a": {
+		functionName: "saveAppearance_createServerFn_handler",
+		importer: () => import("./fns-Bebecle7.mjs")
 	},
 	"8e7a859a59a76980285b1e104f6340edaea5c57db7a5490cb6e1f5132cf3918f": {
 		functionName: "listTasks_createServerFn_handler",
-		importer: () => import("./fns-CjbglzB4.mjs")
+		importer: () => import("./fns-Bebecle7.mjs")
 	},
 	"92f5bc1c13eaa6e0dcddd152687b4af115ce151b84b4c4b9e7902d23cdd534e7": {
 		functionName: "createProject_createServerFn_handler",
-		importer: () => import("./fns-CjbglzB4.mjs")
+		importer: () => import("./fns-Bebecle7.mjs")
+	},
+	"968d4fe6ee7915f92bcd90cc89ecfc26697868aa2a33764fff8fd32a2c733c9a": {
+		functionName: "listClients_createServerFn_handler",
+		importer: () => import("./clients-CZBoKJbQ.mjs")
 	},
 	"99214031f5d2e86c90c66689fbd390ea12455bf512e5f96f251ab5033a6c75ad": {
 		functionName: "stopTimer_createServerFn_handler",
-		importer: () => import("./fns-CjbglzB4.mjs")
+		importer: () => import("./fns-Bebecle7.mjs")
 	},
 	"9becb063cbc890fc7c8593dd902390a4d4e0681a352064129fa518659c3d9d5b": {
 		functionName: "createAnnouncement_createServerFn_handler",
-		importer: () => import("./people-u3mmrOMS.mjs")
+		importer: () => import("./people-BQeGQWm2.mjs")
 	},
 	"a11a788abefa30eb7e55ed0a00920e47e65089b02f60093e1f76788212379dd1": {
 		functionName: "addComment_createServerFn_handler",
-		importer: () => import("./fns-CjbglzB4.mjs")
+		importer: () => import("./fns-Bebecle7.mjs")
+	},
+	"a99a2b294c3f12e90c4392ae7a4517322164b55504fbff0573c6511d52f5151e": {
+		functionName: "saveOnboarding_createServerFn_handler",
+		importer: () => import("./onboarding-xVKIeP4U.mjs")
 	},
 	"abc60e14b4bfb39fa0ea6273dfec4baf7482f9a9cee8fb6274406bfc2e979615": {
 		functionName: "getAnalytics_createServerFn_handler",
-		importer: () => import("./fns-CjbglzB4.mjs")
+		importer: () => import("./fns-Bebecle7.mjs")
+	},
+	"abc85a522e72a6c24edb8cc7ffdc4b16b80fe33ce3e509eaea2532b18dad48fa": {
+		functionName: "getProfileOnboarding_createServerFn_handler",
+		importer: () => import("./onboarding-xVKIeP4U.mjs")
+	},
+	"ac803c0fe083af6698c0d49ae1908c80af193455388e65a8218eac84bf41d12d": {
+		functionName: "updateClientWork_createServerFn_handler",
+		importer: () => import("./clients-CZBoKJbQ.mjs")
 	},
 	"acca3fbf74b302df3c984c5468c7a02595c98a0b51b88b96a1fe324ce9a245e4": {
 		functionName: "getDashboard_createServerFn_handler",
-		importer: () => import("./fns-CjbglzB4.mjs")
+		importer: () => import("./fns-Bebecle7.mjs")
 	},
 	"b300470cf5f771d77c83154217d5c45fc199086b994b78b68999a4e0a05e4b3c": {
 		functionName: "updateMember_createServerFn_handler",
-		importer: () => import("./fns-CjbglzB4.mjs")
+		importer: () => import("./fns-Bebecle7.mjs")
 	},
 	"b6eead53bf1a0a055d98c9170ab4d99f5b79eb1ee0f5dc5874b19cc0bd6d54ac": {
 		functionName: "updateProject_createServerFn_handler",
-		importer: () => import("./fns-CjbglzB4.mjs")
+		importer: () => import("./fns-Bebecle7.mjs")
+	},
+	"b8423f723d12f9a2b6736ece37596c1148c13e0eaf3697a71aea3c6004628ad7": {
+		functionName: "askLanceAi_createServerFn_handler",
+		importer: () => import("./fns-Bebecle7.mjs")
+	},
+	"bac1cf5f409befad194a9d2819359f64dafef4d1c35bdc1d1633ed0289aed22d": {
+		functionName: "completeOnboarding_createServerFn_handler",
+		importer: () => import("./onboarding-xVKIeP4U.mjs")
+	},
+	"bcf340cf121b8b98946ae7a10942b77415412d160ea653fe7464a948c948a1af": {
+		functionName: "listOnboardings_createServerFn_handler",
+		importer: () => import("./onboarding-xVKIeP4U.mjs")
+	},
+	"bd975bdea842562eca2f19466885e1d053642f6deaac93df5ab7e9030b4fe538": {
+		functionName: "updateLead_createServerFn_handler",
+		importer: () => import("./commercial-B1FgH75O.mjs")
 	},
 	"be059087a561207d7009e3affdae4bf7ce55825a00827de7ebbea556aa0ad469": {
 		functionName: "createTeam_createServerFn_handler",
-		importer: () => import("./people-u3mmrOMS.mjs")
+		importer: () => import("./people-BQeGQWm2.mjs")
 	},
 	"c46560c2f9c0611d56dcb57289fdc80f2e28388e420cfc2de0b3c59a7aa3e43f": {
 		functionName: "getEmployee_createServerFn_handler",
-		importer: () => import("./people-u3mmrOMS.mjs")
+		importer: () => import("./people-BQeGQWm2.mjs")
 	},
 	"c81ab6caa902e75caa80c48b4954f26bfdedc7a5c2c1292bf8d891aa5d149e5d": {
 		functionName: "toggleChecklist_createServerFn_handler",
-		importer: () => import("./fns-CjbglzB4.mjs")
+		importer: () => import("./fns-Bebecle7.mjs")
 	},
 	"cc78eda34cda3efbb4ec8ee35a47b5bf25192cb2daa17763b828f10cf70d88c8": {
 		functionName: "createDepartment_createServerFn_handler",
-		importer: () => import("./people-u3mmrOMS.mjs")
+		importer: () => import("./people-BQeGQWm2.mjs")
 	},
 	"ce13689992aafbc0270795db366a300c96143296c53d661767a18c91a679ad98": {
 		functionName: "listActivity_createServerFn_handler",
-		importer: () => import("./fns-CjbglzB4.mjs")
+		importer: () => import("./fns-Bebecle7.mjs")
 	},
 	"cfa102b9ccd2bc2b7c4eed4879e13477e56195a64fa5247574acd6768d875005": {
 		functionName: "addTimeEntry_createServerFn_handler",
-		importer: () => import("./fns-CjbglzB4.mjs")
+		importer: () => import("./fns-Bebecle7.mjs")
+	},
+	"cffa8e7f0fcda68b16b7ce714e9c7d6518ac6932f7cf11906e1f115fb3a41d64": {
+		functionName: "setAutomationEnabled_createServerFn_handler",
+		importer: () => import("./automations-CUnFsun-.mjs")
 	},
 	"da28597580cebbacfa078e8f3eff2dac5c907a3c9e11b651de5d5261138b43dc": {
 		functionName: "listTimeEntries_createServerFn_handler",
-		importer: () => import("./fns-CjbglzB4.mjs")
+		importer: () => import("./fns-Bebecle7.mjs")
+	},
+	"db999820d584bb0a2bcfb15bf7c32ead8ec7eeb082e56632a2e6008341f10c38": {
+		functionName: "createClient_createServerFn_handler",
+		importer: () => import("./clients-CZBoKJbQ.mjs")
 	},
 	"dd1aaa595a8b559a4b4908f1fa658d947912dfb596facacc8863898c39f629ea": {
 		functionName: "addChecklistItem_createServerFn_handler",
-		importer: () => import("./fns-CjbglzB4.mjs")
+		importer: () => import("./fns-Bebecle7.mjs")
 	},
 	"dd7c9103efefcdca45961590d4cd86a00e5c05911955a315404e8f4343c8c896": {
 		functionName: "getWorkspace_createServerFn_handler",
-		importer: () => import("./fns-CjbglzB4.mjs")
+		importer: () => import("./fns-Bebecle7.mjs")
 	},
 	"ddd8aa2223805cfa66b3ab970729655993aeff56eed1d0ad6f8f3a1b6b4f7dce": {
 		functionName: "updateEmployee_createServerFn_handler",
-		importer: () => import("./people-u3mmrOMS.mjs")
+		importer: () => import("./people-BQeGQWm2.mjs")
 	},
 	"e2e85975a83130273915746965b87d33f3c45e3f5267ba6fcd84efd6b78c1f2f": {
 		functionName: "addFile_createServerFn_handler",
-		importer: () => import("./fns-CjbglzB4.mjs")
+		importer: () => import("./fns-Bebecle7.mjs")
 	},
 	"e37c4335e4a9357aa4c8f59ebdca42ef5cd6dd0e6f363f6656e939f0c012cd48": {
 		functionName: "enrollEmployee_createServerFn_handler",
-		importer: () => import("./people-u3mmrOMS.mjs")
+		importer: () => import("./people-BQeGQWm2.mjs")
+	},
+	"e5561b0689b55f7645a68262b55bdc6d7c54aa7de2ec7ec64cd0bf3c7c8f687c": {
+		functionName: "saveAutomation_createServerFn_handler",
+		importer: () => import("./automations-CUnFsun-.mjs")
 	},
 	"e70944e9e8cfc7bfff2e58b45dbef092decc6f1ac6b3b1acca0f08e33069ddc3": {
 		functionName: "addTeamMember_createServerFn_handler",
-		importer: () => import("./people-u3mmrOMS.mjs")
+		importer: () => import("./people-BQeGQWm2.mjs")
 	},
 	"ea6cdd1056347046daa283c29f8b50da0d404a25dcc5fa90891bc32d1192e585": {
 		functionName: "getTask_createServerFn_handler",
-		importer: () => import("./fns-CjbglzB4.mjs")
+		importer: () => import("./fns-Bebecle7.mjs")
+	},
+	"ec9aadb718a9ae795ed2600046ce973667aca3600784fc628a4c6dbfcc4b4e6f": {
+		functionName: "deleteAutomation_createServerFn_handler",
+		importer: () => import("./automations-CUnFsun-.mjs")
 	},
 	"ede5082090c9ee7ff5951d8bf3046e2185067268802e9e4af848e5aa082e61bd": {
 		functionName: "getProject_createServerFn_handler",
-		importer: () => import("./fns-CjbglzB4.mjs")
+		importer: () => import("./fns-Bebecle7.mjs")
+	},
+	"f2f040e40c072b4b1009d90b43c894779938b71b0fb5100473f5c54877ee8bcb": {
+		functionName: "toggleOnboardingStep_createServerFn_handler",
+		importer: () => import("./onboarding-xVKIeP4U.mjs")
 	},
 	"f3af199901d96be5c1f82a9ee992ac6868a8a95d9968e736bccc32b808b6b611": {
 		functionName: "createTask_createServerFn_handler",
-		importer: () => import("./fns-CjbglzB4.mjs")
+		importer: () => import("./fns-Bebecle7.mjs")
 	},
 	"f49b08c1a8a35a1ebabc3c8f2cfdf42e164451ff5c5add62ed251ca1075059de": {
 		functionName: "sendMessage_createServerFn_handler",
-		importer: () => import("./fns-CjbglzB4.mjs")
+		importer: () => import("./fns-Bebecle7.mjs")
+	},
+	"f565d3880581a2beacb30be815d85fb78d34c137b68989bfc87f419588b87a94": {
+		functionName: "listAutomations_createServerFn_handler",
+		importer: () => import("./automations-CUnFsun-.mjs")
+	},
+	"f57827e9b5dc93c0339c449b0a269683a3a688adfef5a68772b4703aa58e4485": {
+		functionName: "cancelOnboarding_createServerFn_handler",
+		importer: () => import("./onboarding-xVKIeP4U.mjs")
 	},
 	"f689e068f897edab9fa848e0d06bb509dbf5469a0d96e66bef619cfc1eb2b695": {
 		functionName: "deleteMessage_createServerFn_handler",
-		importer: () => import("./fns-CjbglzB4.mjs")
+		importer: () => import("./fns-Bebecle7.mjs")
+	},
+	"fa8aa72a78a473e0202d63613e5f353b795ee26bbd89373131510d22f26721aa": {
+		functionName: "getFile_createServerFn_handler",
+		importer: () => import("./fns-Bebecle7.mjs")
 	}
 };
 async function getServerFnById(id, access) {
 	const serverFnInfo = manifest[id];
 	if (!serverFnInfo) throw new Error("Server function info not found for " + id);
-	const fnModule = serverFnInfo.module ?? await serverFnInfo.importer();
+	const fnModule = serverFnInfo.module ??= await serverFnInfo.importer();
 	if (!fnModule) throw new Error("Server function module not resolved for " + id);
 	const action = fnModule[serverFnInfo.functionName];
 	if (!action) throw new Error("Server function module export not resolved for serverFn ID: " + id);
@@ -351,21 +549,226 @@ var X_TSS_SERIALIZED = "x-tss-serialized";
 var X_TSS_RAW_RESPONSE = "x-tss-raw";
 /** Content-Type for multiplexed framed responses (RawStream support) */
 var TSS_CONTENT_TYPE_FRAMED = "application/x-tss-framed";
-/**
-* Frame types for binary multiplexing protocol.
-*/
-var FrameType = {
-	/** Seroval JSON chunk (NDJSON line) */
-	JSON: 0,
-	/** Raw stream data chunk */
-	CHUNK: 1,
-	/** Raw stream end (EOF) */
-	END: 2,
-	/** Raw stream error */
-	ERROR: 3
-};
+/** Largest payload accepted by one framed-protocol record. */
+var MAX_FRAME_PAYLOAD_SIZE = 16777216;
+/** Largest number of raw streams accepted in one framed response. */
+var MAX_FRAMED_STREAMS = 1024;
 /** Full Content-Type header value with version parameter */
 var TSS_CONTENT_TYPE_FRAMED_VERSIONED = `${TSS_CONTENT_TYPE_FRAMED}; v=1`;
+var GLOBAL_STORAGE_KEY = Symbol.for("tanstack-start:start-storage-context");
+var globalObj = globalThis;
+if (!globalObj[GLOBAL_STORAGE_KEY]) globalObj[GLOBAL_STORAGE_KEY] = new AsyncLocalStorage();
+var startStorage = globalObj[GLOBAL_STORAGE_KEY];
+async function runWithStartContext(context, fn) {
+	return startStorage.run(context, fn);
+}
+function getStartContext(opts) {
+	const context = startStorage.getStore();
+	if (!context && opts?.throwIfNotFound !== false) throw new Error(`No Start context found in AsyncLocalStorage. Make sure you are using the function within the server runtime.`);
+	return context;
+}
+var getStartOptions = () => getStartContext().startOptions;
+/** Start's serialization adapters followed by `routerPlugins`. */
+function getSerovalPlugins(routerPlugins) {
+	return [...(getStartOptions()?.serializationAdapters)?.map(makeSerovalPlugin) ?? [], ...routerPlugins];
+}
+/**
+* Binary frame protocol for multiplexing JSON and raw streams over HTTP.
+*
+* Frame format: [type:1][streamId:4][length:4][payload:length]
+* - type: 1 byte - frame type (JSON, CHUNK, END, ERROR)
+* - streamId: 4 bytes big-endian uint32 - stream identifier
+* - length: 4 bytes big-endian uint32 - payload length
+* - payload: variable length bytes
+*/
+/** Cached TextEncoder for frame encoding */
+var textEncoder$1 = new TextEncoder();
+/** Shared empty payload for END frames - avoids allocation per call */
+var EMPTY_PAYLOAD = /* @__PURE__ */ new Uint8Array(0);
+var MAX_ERROR_MESSAGE_CODE_UNITS = 4096;
+/**
+* Encodes a single frame with header and payload.
+*/
+function encodeFrame(type, streamId, payload) {
+	if (payload.byteLength > 16777216) throw new RangeError(`Frame payload exceeds ${MAX_FRAME_PAYLOAD_SIZE} bytes`);
+	const frame = new Uint8Array(9 + payload.length);
+	frame[0] = type;
+	frame[1] = streamId >>> 24 & 255;
+	frame[2] = streamId >>> 16 & 255;
+	frame[3] = streamId >>> 8 & 255;
+	frame[4] = streamId & 255;
+	frame[5] = payload.length >>> 24 & 255;
+	frame[6] = payload.length >>> 16 & 255;
+	frame[7] = payload.length >>> 8 & 255;
+	frame[8] = payload.length & 255;
+	frame.set(payload, 9);
+	return frame;
+}
+/** Encodes an error message payload, truncated to a bounded length. */
+function encodeErrorPayload(error) {
+	const originalMessage = error instanceof Error ? error.message : String(error ?? "Unknown error");
+	const message = originalMessage.length > MAX_ERROR_MESSAGE_CODE_UNITS ? `${originalMessage.slice(0, MAX_ERROR_MESSAGE_CODE_UNITS)}…` : originalMessage;
+	return textEncoder$1.encode(message);
+}
+/**
+* Creates a multiplexed ReadableStream from serialized response records.
+*
+* A record's JSON frame is admitted before any raw stream referenced by that
+* record starts. Raw streams from admitted records are pumped concurrently.
+* The caller bounds the stream count before records reach this function.
+*/
+function createMultiplexedStream(recordStream, options = {}) {
+	let controller;
+	let stopped = false;
+	let activePumps = 0;
+	let wakeDemand;
+	let admission;
+	const readers = /* @__PURE__ */ new Set();
+	const pendingRawStreams = /* @__PURE__ */ new Set();
+	const abortOutput = () => errorOutput(options.signal?.reason);
+	const wakeAdmission = () => {
+		const wake = wakeDemand;
+		wakeDemand = void 0;
+		wake?.();
+	};
+	const cancelReader = (reader, reason) => {
+		reader.cancel(reason).catch(() => {});
+	};
+	const cancelStream = (stream, reason) => {
+		stream.cancel(reason).catch(() => {});
+	};
+	const stop = (reason) => {
+		if (stopped) return false;
+		stopped = [reason];
+		options.signal?.removeEventListener("abort", abortOutput);
+		wakeAdmission();
+		for (const reader of readers) cancelReader(reader, reason);
+		for (const stream of pendingRawStreams) cancelStream(stream, reason);
+		pendingRawStreams.clear();
+		return true;
+	};
+	const errorOutput = (error) => {
+		if (!stop(error)) return;
+		try {
+			controller.error(error);
+		} catch {}
+	};
+	const waitForDemand = async () => {
+		while (!stopped && (controller.desiredSize ?? 0) <= 0) await new Promise((resolve) => {
+			wakeDemand = resolve;
+		});
+		return !stopped;
+	};
+	const admitFrame = (type, streamId, payload) => {
+		if (stopped) return false;
+		if (!admission && (controller.desiredSize ?? 0) > 0) {
+			controller.enqueue(encodeFrame(type, streamId, payload));
+			return true;
+		}
+		const runAdmission = async () => {
+			if (!await waitForDemand()) return false;
+			controller.enqueue(encodeFrame(type, streamId, payload));
+			return true;
+		};
+		const result = admission ? admission.then(runAdmission) : runAdmission();
+		const clearAdmission = () => {
+			if (admission === tail) admission = void 0;
+		};
+		const tail = result.then(clearAdmission, clearAdmission);
+		admission = tail;
+		return result;
+	};
+	const maybeClose = () => {
+		if (activePumps !== 0 || !stop()) return;
+		try {
+			controller.close();
+		} catch {}
+	};
+	const startPump = (pump) => {
+		activePumps++;
+		pump().then(() => {
+			activePumps--;
+			maybeClose();
+		}, (error) => {
+			activePumps--;
+			errorOutput(error);
+		});
+	};
+	async function pumpRawStream(streamId, stream) {
+		const reader = stream.getReader();
+		readers.add(reader);
+		try {
+			while (!stopped) {
+				const { done, value } = await reader.read();
+				if (stopped) return;
+				if (done) {
+					const frameAdmission = admitFrame(2, streamId, EMPTY_PAYLOAD);
+					if (frameAdmission !== true) await frameAdmission;
+					return;
+				}
+				if (!(value instanceof Uint8Array)) throw new TypeError("RawStream chunks must be Uint8Array");
+				let offset = 0;
+				do {
+					const frameAdmission = admitFrame(1, streamId, value.byteLength <= 16777216 ? value : value.subarray(offset, offset + MAX_FRAME_PAYLOAD_SIZE));
+					if (frameAdmission !== true && (frameAdmission === false || !await frameAdmission)) return;
+					offset += MAX_FRAME_PAYLOAD_SIZE;
+				} while (offset < value.byteLength);
+			}
+		} catch (error) {
+			if (!stopped) {
+				const frameAdmission = admitFrame(3, streamId, encodeErrorPayload(error));
+				if (frameAdmission !== true) await frameAdmission;
+			}
+		} finally {
+			readers.delete(reader);
+			reader.releaseLock();
+		}
+	}
+	async function pumpRecords() {
+		const reader = recordStream.getReader();
+		readers.add(reader);
+		try {
+			while (!stopped) {
+				const { done, value } = await reader.read();
+				if (stopped) {
+					if (!done) for (const registration of value.rawStreams) cancelStream(registration.stream, stopped[0]);
+					return;
+				}
+				if (done) return;
+				for (const registration of value.rawStreams) pendingRawStreams.add(registration.stream);
+				const frameAdmission = admitFrame(0, 0, value.json);
+				if (frameAdmission !== true && (frameAdmission === false || !await frameAdmission)) return;
+				for (const registration of value.rawStreams) {
+					pendingRawStreams.delete(registration.stream);
+					startPump(pumpRawStream.bind(void 0, registration.id, registration.stream));
+				}
+			}
+		} catch (error) {
+			if (!stopped) errorOutput(error);
+		} finally {
+			readers.delete(reader);
+			reader.releaseLock();
+		}
+	}
+	return new ReadableStream({
+		start(ctrl) {
+			controller = ctrl;
+			if (options.signal?.aborted) {
+				cancelStream(recordStream, options.signal.reason);
+				errorOutput(options.signal.reason);
+				return;
+			}
+			options.signal?.addEventListener("abort", abortOutput, { once: true });
+			startPump(pumpRecords);
+		},
+		pull() {
+			wakeAdmission();
+		},
+		cancel(reason) {
+			if (stop(reason)) options.onCancel?.(reason);
+		}
+	});
+}
 function isSafeKey(key) {
 	return key !== "__proto__" && key !== "constructor" && key !== "prototype";
 }
@@ -391,19 +794,6 @@ function createNullProtoObject(source) {
 	for (const key of Object.keys(source)) if (isSafeKey(key)) obj[key] = source[key];
 	return obj;
 }
-var GLOBAL_STORAGE_KEY = Symbol.for("tanstack-start:start-storage-context");
-var globalObj = globalThis;
-if (!globalObj[GLOBAL_STORAGE_KEY]) globalObj[GLOBAL_STORAGE_KEY] = new AsyncLocalStorage();
-var startStorage = globalObj[GLOBAL_STORAGE_KEY];
-async function runWithStartContext(context, fn) {
-	return startStorage.run(context, fn);
-}
-function getStartContext(opts) {
-	const context = startStorage.getStore();
-	if (!context && opts?.throwIfNotFound !== false) throw new Error(`No Start context found in AsyncLocalStorage. Make sure you are using the function within the server runtime.`);
-	return context;
-}
-var getStartOptions = () => getStartContext().startOptions;
 var getStartContextServerOnly = getStartContext;
 var createServerFn = (options, __opts) => {
 	const resolvedOptions = __opts || options || {};
@@ -419,10 +809,10 @@ var createServerFn = (options, __opts) => {
 		options: resolvedOptions,
 		middleware: (middleware) => {
 			const newMiddleware = [...resolvedOptions.middleware || []];
-			middleware.map((m) => {
-				if (TSS_SERVER_FUNCTION_FACTORY in m) {
-					if (m.options.middleware) newMiddleware.push(...m.options.middleware);
-				} else newMiddleware.push(m);
+			middleware.forEach((item) => {
+				if (TSS_SERVER_FUNCTION_FACTORY in item) {
+					if (item.options.middleware) newMiddleware.push(...item.options.middleware);
+				} else newMiddleware.push(item);
 			});
 			const res = createServerFn(void 0, {
 				...resolvedOptions,
@@ -464,7 +854,8 @@ var createServerFn = (options, __opts) => {
 					const serverContextAfterGlobalMiddlewares = startContext.contextAfterGlobalMiddlewares;
 					return await executeMiddleware$1(resolvedMiddleware, "server", {
 						...extractedFn,
-						...opts,
+						data: opts.data,
+						method: opts.method ?? resolvedOptions.method,
 						serverFnMeta: extractedFn.serverFnMeta,
 						context: safeObjectMerge(opts.context, serverContextAfterGlobalMiddlewares),
 						request: startContext.request
@@ -678,172 +1069,26 @@ async function getFailureResponse(opts, ctx) {
 	if (typeof opts.failureResponse === "function") return opts.failureResponse(ctx);
 	return opts.failureResponse?.clone() ?? new Response("Forbidden", { status: 403 });
 }
-function getDefaultSerovalPlugins() {
-	return [...(getStartOptions()?.serializationAdapters)?.map(makeSerovalPlugin) ?? [], ...defaultSerovalPlugins];
-}
-/**
-* Binary frame protocol for multiplexing JSON and raw streams over HTTP.
-*
-* Frame format: [type:1][streamId:4][length:4][payload:length]
-* - type: 1 byte - frame type (JSON, CHUNK, END, ERROR)
-* - streamId: 4 bytes big-endian uint32 - stream identifier
-* - length: 4 bytes big-endian uint32 - payload length
-* - payload: variable length bytes
-*/
-/** Cached TextEncoder for frame encoding */
-var textEncoder = new TextEncoder();
-/** Shared empty payload for END frames - avoids allocation per call */
-var EMPTY_PAYLOAD = /* @__PURE__ */ new Uint8Array(0);
-/**
-* Encodes a single frame with header and payload.
-*/
-function encodeFrame(type, streamId, payload) {
-	const frame = new Uint8Array(9 + payload.length);
-	frame[0] = type;
-	frame[1] = streamId >>> 24 & 255;
-	frame[2] = streamId >>> 16 & 255;
-	frame[3] = streamId >>> 8 & 255;
-	frame[4] = streamId & 255;
-	frame[5] = payload.length >>> 24 & 255;
-	frame[6] = payload.length >>> 16 & 255;
-	frame[7] = payload.length >>> 8 & 255;
-	frame[8] = payload.length & 255;
-	frame.set(payload, 9);
-	return frame;
-}
-/**
-* Encodes a JSON frame (type 0, streamId 0).
-*/
-function encodeJSONFrame(json) {
-	return encodeFrame(FrameType.JSON, 0, textEncoder.encode(json));
-}
-/**
-* Encodes a raw stream chunk frame.
-*/
-function encodeChunkFrame(streamId, chunk) {
-	return encodeFrame(FrameType.CHUNK, streamId, chunk);
-}
-/**
-* Encodes a raw stream end frame.
-*/
-function encodeEndFrame(streamId) {
-	return encodeFrame(FrameType.END, streamId, EMPTY_PAYLOAD);
-}
-/**
-* Encodes a raw stream error frame.
-*/
-function encodeErrorFrame(streamId, error) {
-	const message = error instanceof Error ? error.message : String(error ?? "Unknown error");
-	return encodeFrame(FrameType.ERROR, streamId, textEncoder.encode(message));
-}
-/**
-* Creates a multiplexed ReadableStream from JSON stream and raw streams.
-*
-* The JSON stream emits NDJSON lines (from seroval's toCrossJSONStream).
-* Raw streams are pumped concurrently, interleaved with JSON frames.
-*
-* Supports late stream registration for RawStreams discovered after initial
-* serialization (e.g., from resolved Promises).
-*
-* @param jsonStream Stream of JSON strings (each string is one NDJSON line)
-* @param rawStreams Map of stream IDs to raw binary streams (known at start)
-* @param lateStreamSource Optional stream of late registrations for streams discovered later
-*/
-function createMultiplexedStream(jsonStream, rawStreams, lateStreamSource) {
-	let controller;
-	let cancelled = false;
-	const readers = [];
-	const enqueue = (frame) => {
-		if (cancelled) return false;
-		try {
-			controller.enqueue(frame);
-			return true;
-		} catch {
-			return false;
-		}
-	};
-	const errorOutput = (error) => {
-		if (cancelled) return;
-		cancelled = true;
-		try {
-			controller.error(error);
-		} catch {}
-		for (const reader of readers) reader.cancel().catch(() => {});
-	};
-	async function pumpRawStream(streamId, stream) {
-		const reader = stream.getReader();
-		readers.push(reader);
-		try {
-			while (!cancelled) {
-				const { done, value } = await reader.read();
-				if (done) {
-					enqueue(encodeEndFrame(streamId));
-					return;
-				}
-				if (!enqueue(encodeChunkFrame(streamId, value))) return;
-			}
-		} catch (error) {
-			enqueue(encodeErrorFrame(streamId, error));
-		} finally {
-			reader.releaseLock();
-		}
-	}
-	async function pumpJSON() {
-		const reader = jsonStream.getReader();
-		readers.push(reader);
-		try {
-			while (!cancelled) {
-				const { done, value } = await reader.read();
-				if (done) return;
-				if (!enqueue(encodeJSONFrame(value))) return;
-			}
-		} catch (error) {
-			errorOutput(error);
-			throw error;
-		} finally {
-			reader.releaseLock();
-		}
-	}
-	async function pumpLateStreams() {
-		if (!lateStreamSource) return [];
-		const lateStreamPumps = [];
-		const reader = lateStreamSource.getReader();
-		readers.push(reader);
-		try {
-			while (!cancelled) {
-				const { done, value } = await reader.read();
-				if (done) break;
-				lateStreamPumps.push(pumpRawStream(value.id, value.stream));
-			}
-		} finally {
-			reader.releaseLock();
-		}
-		return lateStreamPumps;
-	}
-	return new ReadableStream({
-		async start(ctrl) {
-			controller = ctrl;
-			const pumps = [pumpJSON()];
-			for (const [streamId, stream] of rawStreams) pumps.push(pumpRawStream(streamId, stream));
-			if (lateStreamSource) pumps.push(pumpLateStreams());
-			try {
-				const latePumps = (await Promise.all(pumps)).find(Array.isArray);
-				if (latePumps && latePumps.length > 0) await Promise.all(latePumps);
-				if (!cancelled) try {
-					controller.close();
-				} catch {}
-			} catch {}
-		},
-		cancel() {
-			cancelled = true;
-			for (const reader of readers) reader.cancel().catch(() => {});
-			readers.length = 0;
-		}
-	});
-}
 var serovalPlugins = void 0;
 var FORM_DATA_CONTENT_TYPES = ["multipart/form-data", "application/x-www-form-urlencoded"];
 var MAX_PAYLOAD_SIZE = 1e6;
+var MAX_PENDING_SERIALIZATION_RECORDS = 1024;
+var MAX_PENDING_SERIALIZATION_BYTES = 33554432;
+var textEncoder = new TextEncoder();
+function encodeSerializationRecord(value) {
+	return textEncoder.encode(JSON.stringify(value));
+}
+function exceedsPendingSerializationLimit(record, recordCount, pendingBytes) {
+	return recordCount >= MAX_PENDING_SERIALIZATION_RECORDS || pendingBytes + record.byteLength > MAX_PENDING_SERIALIZATION_BYTES;
+}
+function runSerializationCleanup(dispose) {
+	try {
+		dispose();
+	} catch {}
+}
+function cancelRawStream(stream, reason) {
+	stream.cancel(reason).catch(() => {});
+}
 var handleServerAction = async ({ request, context, serverFnId }) => {
 	const methodUpper = request.method.toUpperCase();
 	const url = new URL(request.url);
@@ -853,193 +1098,274 @@ var handleServerAction = async ({ request, context, serverFnId }) => {
 		headers: { Allow: action.method }
 	});
 	const isServerFn = request.headers.get("x-tsr-serverFn") === "true";
-	if (!serovalPlugins) serovalPlugins = getDefaultSerovalPlugins();
+	serovalPlugins ??= getSerovalPlugins(defaultSerovalDeserializerPlugins);
 	const contentType = request.headers.get("Content-Type");
-	function parsePayload(payload) {
-		return fromJSON(payload, { plugins: serovalPlugins });
-	}
-	return await (async () => {
+	try {
+		let res;
+		if (FORM_DATA_CONTENT_TYPES.some((type) => contentType && contentType.includes(type))) {
+			if (methodUpper === "GET") invariant();
+			const formData = await request.formData();
+			const serializedContext = formData.get(TSS_FORMDATA_CONTEXT);
+			formData.delete(TSS_FORMDATA_CONTEXT);
+			const params = {
+				context,
+				data: formData,
+				method: methodUpper
+			};
+			if (typeof serializedContext === "string") try {
+				const deserializedContext = fromJSON(JSON.parse(serializedContext), { plugins: serovalPlugins });
+				if (typeof deserializedContext === "object" && deserializedContext) params.context = safeObjectMerge(deserializedContext, context);
+			} catch (e) {}
+			res = await action(params);
+		} else if (methodUpper === "GET") {
+			const payloadParam = url.searchParams.get("payload");
+			if (payloadParam && payloadParam.length > MAX_PAYLOAD_SIZE) throw new Error("Payload too large");
+			const payload = payloadParam ? fromJSON(JSON.parse(payloadParam), { plugins: serovalPlugins }) : void 0;
+			res = await action({
+				data: payload?.data,
+				context: safeObjectMerge(payload?.context, context),
+				method: methodUpper
+			});
+		} else {
+			const payload = contentType?.includes("application/json") ? fromJSON(await request.json(), { plugins: serovalPlugins }) : void 0;
+			res = await action({
+				data: payload?.data,
+				context: safeObjectMerge(payload?.context, context),
+				method: methodUpper
+			});
+		}
+		const unwrapped = res.error !== void 0 ? res.error : res.result;
+		if (isNotFound(res)) res = isNotFoundResponse(res);
+		if (!isServerFn && (unwrapped instanceof Response || unwrapped === null || typeof unwrapped !== "object")) return unwrapped;
+		if (unwrapped instanceof Response) {
+			if (isRedirect(unwrapped)) return unwrapped;
+			unwrapped.headers.set(X_TSS_RAW_RESPONSE, "true");
+			return unwrapped;
+		}
+		return serializeResult(res, request.signal, serovalPlugins);
+	} catch (error) {
+		if (error instanceof Response) return error;
+		if (isNotFound(error)) return isNotFoundResponse(error);
+		console.error("Server Fn Error!", error);
+		const serializedError = JSON.stringify(await toCrossJSONAsync(error, {
+			refs: /* @__PURE__ */ new Map(),
+			plugins: serovalPlugins
+		}));
+		const response = getResponse();
+		const headers = {
+			"Content-Type": "application/json",
+			[X_TSS_SERIALIZED]: "true"
+		};
 		try {
-			let res = await (async () => {
-				if (FORM_DATA_CONTENT_TYPES.some((type) => contentType && contentType.includes(type))) {
-					if (methodUpper === "GET") invariant();
-					const formData = await request.formData();
-					const serializedContext = formData.get(TSS_FORMDATA_CONTEXT);
-					formData.delete(TSS_FORMDATA_CONTEXT);
-					const params = {
-						context,
-						data: formData,
-						method: methodUpper
-					};
-					if (typeof serializedContext === "string") try {
-						const deserializedContext = fromJSON(JSON.parse(serializedContext), { plugins: serovalPlugins });
-						if (typeof deserializedContext === "object" && deserializedContext) params.context = safeObjectMerge(deserializedContext, context);
-					} catch (e) {}
-					return await action(params);
-				}
-				if (methodUpper === "GET") {
-					const payloadParam = url.searchParams.get("payload");
-					if (payloadParam && payloadParam.length > MAX_PAYLOAD_SIZE) throw new Error("Payload too large");
-					const payload = payloadParam ? parsePayload(JSON.parse(payloadParam)) : {};
-					payload.context = safeObjectMerge(payload.context, context);
-					payload.method = methodUpper;
-					return await action(payload);
-				}
-				let jsonPayload;
-				if (contentType?.includes("application/json")) jsonPayload = await request.json();
-				const payload = jsonPayload ? parsePayload(jsonPayload) : {};
-				payload.context = safeObjectMerge(payload.context, context);
-				payload.method = methodUpper;
-				return await action(payload);
-			})();
-			const unwrapped = res.result || res.error;
-			if (isNotFound(res)) res = isNotFoundResponse(res);
-			if (!isServerFn) return unwrapped;
-			if (unwrapped instanceof Response) {
-				if (isRedirect(unwrapped)) return unwrapped;
-				unwrapped.headers.set(X_TSS_RAW_RESPONSE, "true");
-				return unwrapped;
-			}
-			return serializeResult(res);
-			function serializeResult(res) {
-				let nonStreamingBody = void 0;
-				const alsResponse = getResponse();
-				if (res !== void 0) {
-					const rawStreams = /* @__PURE__ */ new Map();
-					let initialPhase = true;
-					let lateStreamWriter;
-					let lateStreamReadable = void 0;
-					const pendingLateStreams = [];
-					const plugins = [createRawStreamRPCPlugin((id, stream) => {
-						if (initialPhase) {
-							rawStreams.set(id, stream);
-							return;
-						}
-						if (lateStreamWriter) {
-							lateStreamWriter.write({
-								id,
-								stream
-							}).catch(() => {});
-							return;
-						}
-						pendingLateStreams.push({
-							id,
-							stream
-						});
-					}), ...serovalPlugins || []];
-					let done = false;
-					const callbacks = {
-						onParse: (value) => {
-							nonStreamingBody = value;
-						},
-						onDone: () => {
-							done = true;
-						},
-						onError: (error) => {
-							throw error;
-						}
-					};
-					toCrossJSONStream(res, {
-						refs: /* @__PURE__ */ new Map(),
-						plugins,
-						onParse(value) {
-							callbacks.onParse(value);
-						},
-						onDone() {
-							callbacks.onDone();
-						},
-						onError: (error) => {
-							callbacks.onError(error);
-						}
-					});
-					initialPhase = false;
-					if (done && rawStreams.size === 0) return new Response(nonStreamingBody ? JSON.stringify(nonStreamingBody) : void 0, {
-						status: alsResponse.status,
-						statusText: alsResponse.statusText,
-						headers: {
-							"Content-Type": "application/json",
-							[X_TSS_SERIALIZED]: "true"
-						}
-					});
-					const { readable, writable } = new TransformStream();
-					lateStreamReadable = readable;
-					lateStreamWriter = writable.getWriter();
-					for (const registration of pendingLateStreams) lateStreamWriter.write(registration).catch(() => {});
-					pendingLateStreams.length = 0;
-					const multiplexedStream = createMultiplexedStream(new ReadableStream({
-						start(controller) {
-							callbacks.onParse = (value) => {
-								controller.enqueue(JSON.stringify(value) + "\n");
-							};
-							callbacks.onDone = () => {
-								try {
-									controller.close();
-								} catch {}
-								lateStreamWriter?.close().catch(() => {}).finally(() => {
-									lateStreamWriter = void 0;
-								});
-							};
-							callbacks.onError = (error) => {
-								controller.error(error);
-								lateStreamWriter?.abort(error).catch(() => {}).finally(() => {
-									lateStreamWriter = void 0;
-								});
-							};
-							if (nonStreamingBody !== void 0) callbacks.onParse(nonStreamingBody);
-							if (done) callbacks.onDone();
-						},
-						cancel() {
-							lateStreamWriter?.abort().catch(() => {});
-							lateStreamWriter = void 0;
-						}
-					}), rawStreams, lateStreamReadable);
-					return new Response(multiplexedStream, {
-						status: alsResponse.status,
-						statusText: alsResponse.statusText,
-						headers: {
-							"Content-Type": TSS_CONTENT_TYPE_FRAMED_VERSIONED,
-							[X_TSS_SERIALIZED]: "true"
-						}
-					});
-				}
-				return new Response(void 0, {
-					status: alsResponse.status,
-					statusText: alsResponse.statusText
-				});
-			}
-		} catch (error) {
-			if (error instanceof Response) return error;
-			if (isNotFound(error)) return isNotFoundResponse(error);
-			console.info();
-			console.info("Server Fn Error!");
-			console.info();
-			console.error(error);
-			console.info();
-			const serializedError = JSON.stringify(await Promise.resolve(toCrossJSONAsync(error, {
-				refs: /* @__PURE__ */ new Map(),
-				plugins: serovalPlugins
-			})));
-			const response = getResponse();
 			return new Response(serializedError, {
 				status: response.status ?? 500,
 				statusText: response.statusText,
+				headers
+			});
+		} catch {
+			return new Response(serializedError, {
+				status: 500,
+				statusText: "",
+				headers
+			});
+		}
+	}
+};
+/**
+* Serializes a server-function result. A result that Seroval completes
+* synchronously without RawStreams becomes plain JSON; everything else is a
+* framed response whose records and raw streams are multiplexed in order.
+*/
+function serializeResult(res, signal, plugins) {
+	const alsResponse = getResponse();
+	const initialRecords = [];
+	let initialBytes = 0;
+	const pendingRawStreams = [];
+	let done = false;
+	let initialParsed = false;
+	let serializationFailure;
+	let disposeSerialization;
+	let onParse = (value, initial) => {
+		if (serializationFailure) return;
+		initialParsed ||= initial;
+		const record = encodeSerializationRecord(value);
+		if (exceedsPendingSerializationLimit(record, initialRecords.length, initialBytes)) {
+			serializationFailure = [/* @__PURE__ */ new Error("Server function serialization exceeded its pending output limit")];
+			return;
+		}
+		initialRecords.push(record);
+		initialBytes += record.byteLength;
+	};
+	let onDone = () => {
+		if (initialParsed) done = true;
+	};
+	let onError = (error) => {
+		serializationFailure ??= [error];
+	};
+	const rawStreamPlugin = createRawStreamRPCPlugin((id, stream) => {
+		if (serializationFailure) {
+			cancelRawStream(stream, serializationFailure[0]);
+			return;
+		}
+		if (id > 1024) {
+			const error = /* @__PURE__ */ new Error(`Too many raw streams in framed response (max ${MAX_FRAMED_STREAMS})`);
+			cancelRawStream(stream, error);
+			onError(error);
+			return;
+		}
+		pendingRawStreams.push({
+			id,
+			stream
+		});
+	});
+	const dispose = toCrossJSONStream(res, {
+		refs: /* @__PURE__ */ new Map(),
+		plugins: [rawStreamPlugin, ...plugins],
+		onParse(value, initial) {
+			onParse(value, initial);
+		},
+		onDone() {
+			onDone();
+		},
+		onError: (error) => {
+			onError(error);
+		}
+	});
+	if (serializationFailure) {
+		runSerializationCleanup(dispose);
+		for (const registration of pendingRawStreams) cancelRawStream(registration.stream, serializationFailure[0]);
+		throw serializationFailure[0];
+	}
+	if (!done) disposeSerialization = dispose;
+	if (done && pendingRawStreams.length === 0 && initialRecords.length === 1) return new Response(initialRecords[0], {
+		status: alsResponse.status,
+		statusText: alsResponse.statusText,
+		headers: {
+			"Content-Type": "application/json",
+			[X_TSS_SERIALIZED]: "true"
+		}
+	});
+	if (done && initialRecords.length === 1) {
+		const json = initialRecords[0];
+		if (json.byteLength > 16777216) {
+			const error = /* @__PURE__ */ new Error("Server function serialization exceeded its pending output limit");
+			for (const registration of pendingRawStreams) cancelRawStream(registration.stream, error);
+			throw error;
+		}
+		const rawStreams = pendingRawStreams.splice(0);
+		initialRecords.length = 0;
+		return createFramedResponse(new ReadableStream({
+			start(controller) {
+				controller.enqueue({
+					json,
+					rawStreams
+				});
+				controller.close();
+			},
+			cancel(reason) {
+				for (const registration of rawStreams) cancelRawStream(registration.stream, reason);
+			}
+		}), { signal });
+	}
+	const { readable, writable } = new TransformStream();
+	const writer = writable.getWriter();
+	const recordAbortController = new AbortController();
+	let pendingBytes = 0;
+	const pendingRecords = /* @__PURE__ */ new Set();
+	const abortRecordStream = (error) => {
+		if (serializationFailure) return;
+		serializationFailure = [error];
+		const disposeCurrentSerialization = disposeSerialization;
+		disposeSerialization = void 0;
+		for (const registration of pendingRawStreams.splice(0)) cancelRawStream(registration.stream, error);
+		for (const record of pendingRecords) for (const registration of record.rawStreams) cancelRawStream(registration.stream, error);
+		pendingRecords.clear();
+		recordAbortController.abort(error);
+		writer.abort(error).catch(() => {});
+		if (disposeCurrentSerialization) runSerializationCleanup(disposeCurrentSerialization);
+	};
+	const writeRecord = (json, rawStreams) => {
+		if (serializationFailure) {
+			for (const registration of rawStreams) cancelRawStream(registration.stream, serializationFailure[0]);
+			return false;
+		}
+		if (json.byteLength > 16777216 || exceedsPendingSerializationLimit(json, pendingRecords.size, pendingBytes)) {
+			const error = /* @__PURE__ */ new Error("Server function serialization exceeded its pending output limit");
+			for (const registration of rawStreams) cancelRawStream(registration.stream, error);
+			onError(error);
+			return false;
+		}
+		pendingBytes += json.byteLength;
+		const record = {
+			json,
+			rawStreams
+		};
+		pendingRecords.add(record);
+		writer.write(record).then(() => {
+			pendingRecords.delete(record);
+			pendingBytes -= json.byteLength;
+		}, (error) => {
+			const stillOwned = pendingRecords.delete(record);
+			pendingBytes -= json.byteLength;
+			if (stillOwned) for (const registration of rawStreams) cancelRawStream(registration.stream, error);
+		});
+		return true;
+	};
+	onParse = (value) => {
+		if (serializationFailure) return;
+		writeRecord(encodeSerializationRecord(value), pendingRawStreams.splice(0));
+	};
+	onDone = () => {
+		if (serializationFailure) return;
+		disposeSerialization = void 0;
+		writer.close().catch(() => {});
+	};
+	onError = (error) => {
+		abortRecordStream(error);
+	};
+	const initialRawStreams = pendingRawStreams.splice(0);
+	for (let index = 0; index < initialRecords.length; index++) {
+		const isLast = index === initialRecords.length - 1;
+		if (!writeRecord(initialRecords[index], isLast ? initialRawStreams : [])) {
+			if (!isLast) for (const registration of initialRawStreams) cancelRawStream(registration.stream, serializationFailure[0]);
+			initialRecords.length = 0;
+			throw serializationFailure[0];
+		}
+	}
+	initialRecords.length = 0;
+	if (done) onDone();
+	writer.closed.catch((error) => {
+		abortRecordStream(error);
+	});
+	return createFramedResponse(readable, {
+		signal: AbortSignal.any([recordAbortController.signal, signal]),
+		onCancel: abortRecordStream
+	});
+	function createFramedResponse(records, options) {
+		const multiplexedStream = createMultiplexedStream(records, options);
+		try {
+			return new Response(multiplexedStream, {
+				status: alsResponse.status,
+				statusText: alsResponse.statusText,
 				headers: {
-					"Content-Type": "application/json",
+					"Content-Type": TSS_CONTENT_TYPE_FRAMED_VERSIONED,
 					[X_TSS_SERIALIZED]: "true"
 				}
 			});
+		} catch (error) {
+			cancelRawStream(multiplexedStream, error);
+			throw error;
 		}
-	})();
-};
+	}
+}
 function isNotFoundResponse(error) {
 	const { headers, ...rest } = error;
-	return new Response(JSON.stringify(rest), {
+	const response = new Response(JSON.stringify(rest), {
 		status: 404,
-		headers: {
-			"Content-Type": "application/json",
-			...headers || {}
-		}
+		headers
 	});
+	response.headers.set("Content-Type", "application/json");
+	return response;
 }
 var LINK_PARAM_TOKEN_RE = /^[!#$%&'*+\-.^_`|~0-9A-Za-z]+$/;
 var PRELOAD_AS_VALUES = /* @__PURE__ */ new Set([
@@ -1584,7 +1910,14 @@ var ServerFunctionSerializationAdapter = createSerializationAdapter({
 	toSerializable: ({ serverFnMeta }) => ({ functionId: serverFnMeta.id }),
 	fromSerializable: ({ functionId }) => {
 		const fn = async (opts, signal) => {
-			return (await (await getServerFnById(functionId, { origin: "client" }))(opts ?? {}, signal)).result;
+			const serverFn = await getServerFnById(functionId, { origin: "client" });
+			const result = await serverFn({
+				data: opts?.data,
+				context: opts?.context,
+				method: serverFn.method ?? "GET"
+			}, signal);
+			if (result.error !== void 0) throw result.error;
+			return result.result;
 		};
 		return fn;
 	}
@@ -1602,7 +1935,7 @@ var getBaseManifest = getProdBaseManifest;
 var createEarlyHintsForRequest = createEarlyHintsCollector;
 async function loadEntries() {
 	const [routerEntry, startEntry, pluginAdapters] = await Promise.all([
-		import("./router-BtGOnZ5x.mjs").then((n) => n.t),
+		import("./router-Cex6epIE.mjs").then((n) => n.t),
 		import("./start-5Z2QO8AU.mjs"),
 		import("./empty-plugin-adapters-D9UWiqvJ.mjs")
 	]);
@@ -1629,74 +1962,79 @@ function throwRouteHandlerError() {
 function throwIfMayNotDefer() {
 	throw new Error(ERR_NO_DEFER);
 }
-/**
-* Check if a value is a special response (Response or Redirect)
-*/
-function isSpecialResponse(value) {
-	return value instanceof Response || isRedirect(value);
+function getResponseFromResult(result) {
+	return isSsrResponse(result) || result instanceof Response ? result : result?.response;
+}
+var responseBodySources = /* @__PURE__ */ new WeakMap();
+function disposeResponseResult(result, reason) {
+	const response = getResponseFromResult(result);
+	if (isSsrResponse(response) || response instanceof Response) disposeSsrResponse(response, reason);
+}
+function hasResponseBody(value) {
+	return value instanceof Response && value.body !== null;
+}
+function inheritsResponseOwnership(ownership, candidate) {
+	return hasResponseBody(candidate) && (candidate.body === ownership.response.body || responseBodySources.get(candidate) === ownership.response);
+}
+function disposeResponseOwnership(ownership, reason) {
+	const { response, sourceBody, streamResponse } = ownership;
+	streamResponse?.dispose(reason);
+	if (!streamResponse || response.body !== sourceBody) response.body.cancel(reason).catch(() => {});
+}
+function getOwnedResponse(ownership) {
+	const { response, sourceBody, streamResponse } = ownership;
+	if (!streamResponse) return response;
+	if (streamResponse.response === response && response.body === sourceBody) return streamResponse;
+	if (response.body === sourceBody) return {
+		...streamResponse,
+		response
+	};
+	return {
+		...streamResponse,
+		response,
+		dispose(reason) {
+			disposeResponseOwnership(ownership, reason);
+		}
+	};
+}
+function createLateResponseDisposer(signal) {
+	return (result) => disposeResponseResult(result, signal.reason);
 }
 /**
-* Normalize middleware result to context shape
+* Compose middleware around a terminal response handler. With no middleware
+* the terminal runs directly.
 */
-function handleCtxResult(result) {
-	if (isSsrResponse(result) || isSpecialResponse(result)) return { response: result };
-	return result;
-}
-function disposeLateResponse(result, signal) {
-	const response = handleCtxResult(result)?.response;
-	if (isSsrResponse(response) || isSpecialResponse(response)) disposeSsrResponseDetached(response, signal.reason);
-}
-function isSignalAborted(signal) {
-	return signal.aborted;
-}
-/**
-* Execute a middleware chain
-*/
-async function executeMiddleware(middlewares, ctx, signal) {
+async function executeMiddleware(middlewares, terminal, ctx, signal, terminalNext) {
 	let index = -1;
-	let streamResponse;
-	let retiredStreamIdentities;
-	const isResponseAlias = (candidate, response) => candidate === response || candidate instanceof Response && response.body !== null && candidate.body === response.body;
+	let responseOwnership;
+	let settled = false;
+	const disposeAbandonedResult = createLateResponseDisposer(signal);
 	const setResponse = (response) => {
-		if (isSsrResponse(response)) {
-			if (response.serverSsrCleanup === "stream") streamResponse = response;
-			ctx.response = response.response;
+		const ssrResponse = isSsrResponse(response) ? response : void 0;
+		const streamResponse = ssrResponse?.serverSsrCleanup === "stream" ? ssrResponse : void 0;
+		const exposed = ssrResponse ? ssrResponse.response : response;
+		const current = responseOwnership;
+		if (settled) {
+			if (exposed !== ctx.response) disposeResponseResult(response, "late middleware response");
 			return;
 		}
-		ctx.response = response;
-	};
-	const disposeStreamResponse = async (reason) => {
-		const response = streamResponse;
-		if (!response) return;
-		streamResponse = void 0;
-		retiredStreamIdentities ??= /* @__PURE__ */ new WeakSet();
-		retiredStreamIdentities.add(response.response);
-		if (response.response.body) retiredStreamIdentities.add(response.response.body);
-		const currentResponse = ctx.response;
-		if (isResponseAlias(currentResponse, response.response)) ctx.response = void 0;
-		await response.dispose(reason);
-	};
-	const disposeAbandonedResult = (result) => {
-		const exposed = handleCtxResult(result)?.response;
-		const response = isSsrResponse(exposed) ? exposed.response : exposed;
-		if (streamResponse && isResponseAlias(response, streamResponse.response)) {
-			disposeStreamResponse(signal.reason).catch(console.error);
-			return;
+		if (current && current.response === exposed) current.streamResponse ??= streamResponse;
+		else if (current && inheritsResponseOwnership(current, exposed)) {
+			current.response = exposed;
+			current.streamResponse ??= streamResponse;
+		} else {
+			if (current) disposeResponseOwnership(current, "middleware response replaced");
+			if (hasResponseBody(exposed)) responseOwnership = {
+				response: exposed,
+				sourceBody: exposed.body,
+				streamResponse
+			};
+			else responseOwnership = void 0;
 		}
-		if (response instanceof Response && retiredStreamIdentities && (retiredStreamIdentities.has(response) || response.body !== null && retiredStreamIdentities.has(response.body))) return;
-		disposeLateResponse(result, signal);
+		ctx.response = exposed;
 	};
-	const getFinalResponse = async () => {
-		const response = ctx.response;
-		if (!response) throwRouteHandlerError();
-		if (!streamResponse) return response;
-		if (response === streamResponse.response) return streamResponse;
-		if (streamResponse.response.body !== null && response.body === streamResponse.response.body) return {
-			...streamResponse,
-			response
-		};
-		await disposeStreamResponse("middleware response replaced");
-		return response;
+	const reconcileCtxResponse = () => {
+		if (ctx.response !== responseOwnership?.response) setResponse(ctx.response);
 	};
 	let nextPromise;
 	function next(nextCtx) {
@@ -1705,75 +2043,67 @@ async function executeMiddleware(middlewares, ctx, signal) {
 		return result;
 	}
 	async function runNext(nextCtx) {
-		if (signal.aborted) throw signal.reason;
+		signal.throwIfAborted();
 		if (nextCtx) {
 			if (nextCtx.context) ctx.context = safeObjectMerge(ctx.context, nextCtx.context);
 			for (const key of Object.keys(nextCtx)) if (key === "response") setResponse(nextCtx.response);
 			else if (key !== "context") ctx[key] = nextCtx[key];
 		}
 		index++;
-		const middleware = middlewares[index];
+		const isTerminal = index === middlewares.length;
+		const middleware = index < middlewares.length ? middlewares[index] : isTerminal ? terminal : void 0;
+		const middlewareNext = isTerminal && terminalNext ? terminalNext : next;
 		if (!middleware) return ctx;
 		let result;
 		try {
 			const pending = middleware({
 				...ctx,
-				next
+				next: middlewareNext
 			});
-			if (pending === nextPromise) {
+			if (nextPromise && pending === nextPromise) {
 				nextPromise = void 0;
-				result = await pending;
-				if (isSignalAborted(signal)) {
-					disposeAbandonedResult(result);
-					throw signal.reason;
-				}
-			} else result = await waitForRequest(pending, signal, disposeAbandonedResult);
+				await pending;
+				if (signal.aborted) throw signal.reason;
+				return ctx;
+			} else if (!isPromise(pending)) {
+				result = pending;
+				signal.throwIfAborted();
+			} else result = await waitForReason(pending, signal, disposeAbandonedResult, disposeAbandonedResult);
 		} catch (err) {
-			if (isSignalAborted(signal)) throw signal.reason;
-			if (isSpecialResponse(err)) {
+			reconcileCtxResponse();
+			if (signal.aborted) {
+				if (result !== void 0) disposeAbandonedResult(result);
+				if (err !== signal.reason) disposeAbandonedResult(err);
+				throw signal.reason;
+			}
+			if (err instanceof Response) {
 				setResponse(err);
 				return ctx;
 			}
 			throw err;
 		}
-		const normalized = handleCtxResult(result);
-		if (normalized) {
-			if (normalized.response !== void 0) setResponse(normalized.response);
-			if (normalized.context) ctx.context = safeObjectMerge(ctx.context, normalized.context);
+		if (isTerminal && terminalNext && !result) throwRouteHandlerError();
+		reconcileCtxResponse();
+		if (result && result !== ctx) {
+			const response = getResponseFromResult(result);
+			if (response !== void 0 && response !== ctx.response) setResponse(response);
+			if (response !== result && result.context && result.context !== ctx.context) ctx.context = safeObjectMerge(ctx.context, result.context);
 		}
 		return ctx;
 	}
 	try {
 		await runNext();
-		const response = await waitForRequest(getFinalResponse(), signal, disposeAbandonedResult);
-		if (signal.aborted) {
-			disposeAbandonedResult(response);
-			throw signal.reason;
-		}
-		return {
-			ctx,
-			response
-		};
+		const response = ctx.response;
+		if (!response) throwRouteHandlerError();
+		reconcileCtxResponse();
+		if (signal.aborted) throw signal.reason;
+		settled = true;
+		return responseOwnership ? getOwnedResponse(responseOwnership) : response;
 	} catch (err) {
-		const disposal = disposeStreamResponse(signal.aborted ? signal.reason : err);
-		if (signal.aborted) disposal.catch(console.error);
-		else await disposal;
+		settled = true;
+		if (responseOwnership) disposeResponseOwnership(responseOwnership, signal.aborted ? signal.reason : err);
 		throw err;
 	}
-}
-/**
-* Wrap a route handler as middleware
-*/
-function handlerToMiddleware(handler, mayDefer = false) {
-	if (mayDefer) return handler;
-	return async (ctx) => {
-		const response = await handler({
-			...ctx,
-			next: throwIfMayNotDefer
-		});
-		if (!response) throwRouteHandlerError();
-		return response;
-	};
 }
 /**
 * Creates the TanStack Start request handler.
@@ -1815,17 +2145,25 @@ function createStartHandler(cbOrOptions) {
 	const resolveManifestForRequest = finalManifestResolver.resolveCached;
 	finalManifestResolver.warmup({ getBaseManifest: () => getBaseManifest(void 0) });
 	const startRequestResolver = async (request, requestOpts) => {
-		let router = null;
+		const signal = request.signal;
+		let router;
+		let routerPromise;
 		let responseOwnsCleanup = false;
 		try {
-			request.signal.throwIfAborted();
+			signal.throwIfAborted();
 			const { url, handledProtocolRelativeURL } = getNormalizedURL(request.url);
 			const href = url.pathname + url.search + url.hash;
-			const origin = getOrigin(request);
+			const origin = url.origin;
 			if (handledProtocolRelativeURL) return Response.redirect(url, 308);
-			const entries = await waitForRequest(getEntries(), request.signal);
-			const hasStartInstance = !!entries.startEntry.startInstance;
-			const startOptions = await waitForRequest(entries.startEntry.startInstance?.getOptions(), request.signal) || {};
+			const entries = await waitForReason(getEntries(), signal);
+			const isServerFnRequest = !!SERVER_FN_BASE && url.pathname.startsWith(SERVER_FN_BASE);
+			const startInstance = entries.startEntry.startInstance;
+			let startOptions;
+			if (startInstance) {
+				const pendingStartOptions = startInstance.getOptions();
+				startOptions = isPromise(pendingStartOptions) ? await waitForReason(pendingStartOptions, signal) : pendingStartOptions;
+				signal.throwIfAborted();
+			} else startOptions = {};
 			const { hasPluginAdapters, pluginSerializationAdapters } = entries.pluginAdapters;
 			const serializationAdapters = [
 				...startOptions.serializationAdapters || [],
@@ -1834,165 +2172,179 @@ function createStartHandler(cbOrOptions) {
 			];
 			const requestStartOptions = {
 				...startOptions,
-				requestMiddleware: hasStartInstance ? startOptions.requestMiddleware : [defaultCsrfMiddleware],
+				requestMiddleware: startInstance ? startOptions.requestMiddleware : isServerFnRequest ? [defaultCsrfMiddleware] : void 0,
 				serializationAdapters
 			};
 			const flattenedRequestMiddlewares = requestStartOptions.requestMiddleware ? flattenMiddlewares(requestStartOptions.requestMiddleware) : [];
 			const executedRequestMiddlewares = new Set(flattenedRequestMiddlewares);
-			const getRouter = async () => {
-				if (router) return router;
-				router = await waitForRequest(entries.routerEntry.getRouter(), request.signal);
-				let isShell = IS_SHELL_ENV;
-				if (IS_PRERENDERING && !isShell) isShell = request.headers.get(HEADERS.TSS_SHELL) === "true";
-				const history = createMemoryHistory({ initialEntries: [href] });
-				router.update({
-					history,
-					isShell,
-					isPrerendering: IS_PRERENDERING,
-					origin: router.options.origin ?? origin,
-					defaultSsr: requestStartOptions.defaultSsr,
-					serializationAdapters: [...requestStartOptions.serializationAdapters, ...router.options.serializationAdapters || []],
-					basepath: ROUTER_BASEPATH
-				});
-				return router;
+			const getRouter = () => {
+				routerPromise ??= (async () => {
+					signal.throwIfAborted();
+					const requestRouter = await waitForReason(entries.routerEntry.getRouter(), signal);
+					let isShell = IS_SHELL_ENV;
+					if (IS_PRERENDERING && !isShell) isShell = request.headers.get(HEADERS.TSS_SHELL) === "true";
+					const history = createServerHistory(href);
+					requestRouter.update({
+						history,
+						isShell,
+						isPrerendering: IS_PRERENDERING,
+						origin: requestRouter.options.origin ?? origin,
+						defaultSsr: requestStartOptions.defaultSsr,
+						serializationAdapters: [...requestStartOptions.serializationAdapters, ...requestRouter.options.serializationAdapters || []],
+						basepath: ROUTER_BASEPATH
+					});
+					router = requestRouter;
+					return requestRouter;
+				})();
+				return routerPromise;
 			};
-			if (SERVER_FN_BASE && url.pathname.startsWith(SERVER_FN_BASE)) {
+			const handlerType = isServerFnRequest ? "serverFn" : "router";
+			const startContext = {
+				getRouter,
+				startOptions: requestStartOptions,
+				request,
+				executedRequestMiddlewares,
+				handlerType
+			};
+			let terminal;
+			if (isServerFnRequest) {
 				const serverFnId = url.pathname.slice(SERVER_FN_BASE.length).split("/")[0];
 				if (!serverFnId) throw new Error("Invalid server action param for serverFnId");
-				const serverFnHandler = async ({ context }) => {
-					return runWithStartContext({
-						getRouter,
-						startOptions: requestStartOptions,
-						contextAfterGlobalMiddlewares: context,
+				terminal = ({ context }) => runWithStartContext({
+					...startContext,
+					contextAfterGlobalMiddlewares: context
+				}, () => handleServerAction({
+					request,
+					context: requestOpts?.context,
+					serverFnId
+				}));
+			} else {
+				const executeRouter = async (serverContext, matchedRoutes) => {
+					if (!/(^|,)\s*(\*\/\*|text\/html)/.test(request.headers.get("Accept") || "*/*")) return normalizeSsrResponse(Response.json({ error: "Only HTML requests are supported here" }, { status: 406 }));
+					const manifest = await waitForReason(resolveManifestForRequest({
 						request,
-						executedRequestMiddlewares,
-						handlerType: "serverFn"
-					}, () => handleServerAction({
+						requestInlineCss: requestOpts?.inlineCss,
+						getBaseManifest: () => getBaseManifest(matchedRoutes)
+					}), signal);
+					const earlyHints = createEarlyHintsForRequest({
+						onEarlyHints: requestOpts?.onEarlyHints,
+						responseLinkHeader: requestOpts?.responseLinkHeader
+					});
+					earlyHints?.collectStatic({
+						manifest,
+						matchedRoutes
+					});
+					const routerInstance = await getRouter();
+					attachRouterServerSsrUtils({
+						router: routerInstance,
+						manifest,
+						getRequestAssets: () => getStartContext({ throwIfNotFound: false })?.requestAssets
+					});
+					routerInstance.options.additionalContext = { serverContext };
+					await routerInstance.load({ _signal: signal });
+					signal.throwIfAborted();
+					if (routerInstance._serverResult?.type === "redirect") return normalizeSsrResponse(routerInstance._serverResult.redirect);
+					earlyHints?.collectDynamic(_getRenderedMatches(routerInstance.stores.matches.get()));
+					const ctx = getStartContext({ throwIfNotFound: false });
+					await routerInstance.serverSsr.dehydrate({
+						requestAssets: ctx?.requestAssets,
+						signal
+					});
+					signal.throwIfAborted();
+					const responseHeaders = getStartResponseHeaders({ router: routerInstance });
+					earlyHints?.appendResponseHeaders(responseHeaders);
+					signal.throwIfAborted();
+					const disposeLate = createLateResponseDisposer(signal);
+					return normalizeSsrResponse(await waitForReason(cb({
 						request,
-						context: requestOpts?.context,
-						serverFnId
-					}));
+						router: routerInstance,
+						responseHeaders
+					}), signal, disposeLate, disposeLate));
 				};
-				const { response: middlewareResponse } = await executeMiddleware([...flattenedRequestMiddlewares.map((d) => d.options.server), serverFnHandler], {
-					request,
-					pathname: url.pathname,
-					handlerType: "serverFn",
-					context: createNullProtoObject(requestOpts?.context)
-				}, request.signal);
-				const result = await handleRedirectResponse(middlewareResponse, request, getRouter, request.signal);
-				bindSsrResponseToRequest(router ?? void 0, result, request.signal);
-				request.signal.throwIfAborted();
-				responseOwnsCleanup = result.serverSsrCleanup === "stream";
-				return result.response;
-			}
-			const executeRouter = async (serverContext, matchedRoutes) => {
-				const acceptParts = (request.headers.get("Accept") || "*/*").split(",");
-				if (!["*/*", "text/html"].some((mimeType) => acceptParts.some((part) => part.trim().startsWith(mimeType)))) return normalizeSsrResponse(Response.json({ error: "Only HTML requests are supported here" }, { status: 500 }));
-				const manifest = await waitForRequest(resolveManifestForRequest({
-					request,
-					requestInlineCss: requestOpts?.inlineCss,
-					getBaseManifest: () => getBaseManifest(matchedRoutes)
-				}), request.signal);
-				const earlyHints = createEarlyHintsForRequest({
-					onEarlyHints: requestOpts?.onEarlyHints,
-					responseLinkHeader: requestOpts?.responseLinkHeader
-				});
-				earlyHints?.collectStatic({
-					manifest,
-					matchedRoutes
-				});
-				const routerInstance = await getRouter();
-				attachRouterServerSsrUtils({
-					router: routerInstance,
-					manifest,
-					getRequestAssets: () => getStartContext({ throwIfNotFound: false })?.requestAssets
-				});
-				routerInstance.options.additionalContext = { serverContext };
-				await routerInstance.load({ _signal: request.signal });
-				request.signal.throwIfAborted();
-				if (routerInstance._serverResult?.type === "redirect") return normalizeSsrResponse(routerInstance._serverResult.redirect);
-				earlyHints?.collectDynamic(_getRenderedMatches(routerInstance.stores.matches.get()));
-				const ctx = getStartContext({ throwIfNotFound: false });
-				await waitForRequest(routerInstance.serverSsr.dehydrate({ requestAssets: ctx?.requestAssets }), request.signal);
-				request.signal.throwIfAborted();
-				const responseHeaders = getStartResponseHeaders({ router: routerInstance });
-				earlyHints?.appendResponseHeaders(responseHeaders);
-				request.signal.throwIfAborted();
-				return normalizeSsrResponse(await waitForRequest(cb({
-					request,
-					router: routerInstance,
-					responseHeaders
-				}), request.signal, (late) => disposeLateResponse(late, request.signal)));
-			};
-			const requestHandlerMiddleware = async ({ context }) => {
-				return runWithStartContext({
+				terminal = ({ context }) => runWithStartContext({
+					...startContext,
+					contextAfterGlobalMiddlewares: context
+				}, () => handleServerRoutes({
 					getRouter,
-					startOptions: requestStartOptions,
-					contextAfterGlobalMiddlewares: context,
 					request,
-					executedRequestMiddlewares,
-					handlerType: "router"
-				}, async () => {
-					try {
-						return await handleServerRoutes({
-							getRouter,
-							request,
-							url,
-							executeRouter,
-							context,
-							executedRequestMiddlewares
-						});
-					} catch (err) {
-						if (err instanceof Response) return err;
-						throw err;
-					}
-				});
-			};
-			const { response: middlewareResponse } = await executeMiddleware([...flattenedRequestMiddlewares.map((d) => d.options.server), requestHandlerMiddleware], {
+					url,
+					executeRouter,
+					context,
+					executedRequestMiddlewares
+				}));
+			}
+			const middlewareResponse = await executeMiddleware(flattenedRequestMiddlewares.map((d) => d.options.server), terminal, {
 				request,
 				pathname: url.pathname,
-				handlerType: "router",
+				handlerType,
 				context: createNullProtoObject(requestOpts?.context)
-			}, request.signal);
-			const response = await handleRedirectResponse(middlewareResponse, request, getRouter, request.signal);
-			bindSsrResponseToRequest(router ?? void 0, response, request.signal);
-			request.signal.throwIfAborted();
-			responseOwnsCleanup = response.serverSsrCleanup === "stream";
-			return response.response;
+			}, signal);
+			let result;
+			try {
+				result = await handleRedirectResponse(middlewareResponse, getRouter, signal, isServerFnRequest && request.headers.get("x-tsr-serverFn") === "true");
+				if (request.method === "HEAD") result = stripSsrResponseBody(result, "HEAD body stripped");
+			} catch (error) {
+				disposeResponseResult(middlewareResponse, signal.aborted ? signal.reason : error);
+				throw error;
+			}
+			bindSsrResponseToRequest(router, result, signal);
+			signal.throwIfAborted();
+			responseOwnsCleanup = result.serverSsrCleanup === "stream";
+			return result.response;
 		} finally {
 			if (router?.serverSsr && !responseOwnsCleanup) router.serverSsr.cleanup();
-			router = null;
 		}
 	};
 	return requestHandler(startRequestResolver);
 }
-async function handleRedirectResponse(response, request, getRouter, signal) {
+var relativeRedirectProtocols = /* @__PURE__ */ new Set();
+async function handleRedirectResponse(response, getRouter, signal, serializeRedirect) {
 	signal.throwIfAborted();
 	const ssrResponse = normalizeSsrResponse(response);
-	if (!isRedirect(ssrResponse.response)) return ssrResponse;
-	if (isResolvedRedirect(ssrResponse.response)) {
-		if (request.headers.get("x-tsr-serverFn") === "true") return waitForRequest(replaceSsrResponse(ssrResponse, Response.json({
-			...ssrResponse.response.options,
-			isSerializedRedirect: true
-		}, { headers: ssrResponse.response.headers }), "redirect response replaced"), signal);
-		return ssrResponse;
-	}
-	const opts = ssrResponse.response.options;
-	if (opts.to && typeof opts.to === "string" && !opts.to.startsWith("/")) throw new Error(`Server side redirects must use absolute paths via the 'href' or 'to' options. The redirect() method's "to" property accepts an internal path only. Use the "href" property to provide an external URL. Received: ${JSON.stringify(opts)}`);
-	if ([
+	const redirect = ssrResponse.response;
+	if (!isRedirect(redirect)) return ssrResponse;
+	const opts = redirect.options;
+	const href = redirect.headers.get("Location") || opts.href;
+	if (!href && opts.to && typeof opts.to === "string" && !opts.to.startsWith("/")) throw new Error(`Server side redirects must use absolute paths via the 'href' or 'to' options. The redirect() method's "to" property accepts an internal path only. Use the "href" property to provide an external URL. Received: ${JSON.stringify(opts)}`);
+	if (!href && [
 		"params",
 		"search",
 		"hash"
 	].some((d) => typeof opts[d] === "function")) throw new Error(`Server side redirects must use static search, params, and hash values and do not support functional values. Received functional values for: ${Object.keys(opts).filter((d) => typeof opts[d] === "function").map((d) => `"${d}"`).join(", ")}`);
 	signal.throwIfAborted();
-	const router = await waitForRequest(getRouter(), signal);
-	signal.throwIfAborted();
-	const redirect = router.resolveRedirect(ssrResponse.response);
-	if (request.headers.get("x-tsr-serverFn") === "true") return waitForRequest(replaceSsrResponse(ssrResponse, Response.json({
-		...ssrResponse.response.options,
-		isSerializedRedirect: true
-	}, { headers: ssrResponse.response.headers }), "redirect response replaced"), signal);
-	return waitForRequest(replaceSsrResponse(ssrResponse, redirect, "redirect response replaced"), signal);
+	if (href && !isDangerousProtocol(href, relativeRedirectProtocols)) {
+		opts.href = href;
+		redirect.headers.set("Location", href);
+	} else {
+		const router = await getRouter();
+		signal.throwIfAborted();
+		router.resolveRedirect(redirect);
+	}
+	if (serializeRedirect) {
+		const redirectOptions = { ...opts };
+		delete redirectOptions.headers;
+		const responseHeaders = new Headers(redirect.headers);
+		responseHeaders.set("content-type", "application/json");
+		return replaceSsrResponse(ssrResponse, Response.json({
+			...redirectOptions,
+			isSerializedRedirect: true
+		}, { headers: responseHeaders }), "redirect response replaced");
+	}
+	return ssrResponse;
+}
+function withParsedParams(handler, matchedRoutes) {
+	if (!matchedRoutes.some((route) => route.options.params?.parse ?? route.options.parseParams)) return handler;
+	return (ctx) => {
+		const params = Object.assign(Object.create(null), ctx.params);
+		for (const route of matchedRoutes) {
+			const parse = route.options.params?.parse ?? route.options.parseParams;
+			if (parse) Object.assign(params, parse(params));
+		}
+		return handler({
+			...ctx,
+			params
+		});
+	};
 }
 async function handleServerRoutes({ getRouter, request, url, executeRouter, context, executedRequestMiddlewares }) {
 	const router = await getRouter();
@@ -2000,6 +2352,8 @@ async function handleServerRoutes({ getRouter, request, url, executeRouter, cont
 	const [matchedRoutes, rawParams, foundRoute] = router.getMatchedRoutes(pathname);
 	const isExactMatch = foundRoute && rawParams["**"] === void 0;
 	const routeMiddlewares = [];
+	let terminalHandler = (ctx) => executeRouter(ctx.context, matchedRoutes);
+	let terminalNext;
 	for (const route of matchedRoutes) {
 		const serverMiddleware = route.options.server?.middleware;
 		if (serverMiddleware) {
@@ -2008,39 +2362,37 @@ async function handleServerRoutes({ getRouter, request, url, executeRouter, cont
 		}
 	}
 	const server = foundRoute?.options.server;
-	let isHeadFallback = false;
 	if (server?.handlers && isExactMatch) {
 		const handlers = typeof server.handlers === "function" ? server.handlers({ createHandlers: (d) => d }) : server.handlers;
 		const requestMethod = request.method.toUpperCase();
 		const handler = requestMethod === "HEAD" ? handlers["HEAD"] ?? handlers["GET"] ?? handlers["ANY"] : handlers[requestMethod] ?? handlers["ANY"];
-		isHeadFallback = requestMethod === "HEAD" && handler !== void 0 && !handlers["HEAD"];
 		if (handler) {
 			const mayDefer = !!foundRoute.options.component;
-			if (typeof handler === "function") routeMiddlewares.push(handlerToMiddleware(handler, mayDefer));
-			else {
+			if (typeof handler !== "function") {
 				if (handler.middleware?.length) {
 					const handlerMiddlewares = flattenMiddlewares(handler.middleware);
 					for (const m of handlerMiddlewares) routeMiddlewares.push(m.options.server);
 				}
-				if (handler.handler) routeMiddlewares.push(handlerToMiddleware(handler.handler, mayDefer));
+			}
+			const routeHandler = typeof handler === "function" ? handler : handler.handler;
+			if (routeHandler) {
+				const parsedHandler = withParsedParams(routeHandler, matchedRoutes);
+				if (!mayDefer) {
+					terminalHandler = parsedHandler;
+					terminalNext = throwIfMayNotDefer;
+				} else routeMiddlewares.push(parsedHandler);
 			}
 		}
 	}
-	routeMiddlewares.push(((ctx) => executeRouter(ctx.context, matchedRoutes)));
-	const { ctx, response } = await executeMiddleware(routeMiddlewares, {
+	return normalizeSsrResponse(await executeMiddleware(routeMiddlewares, terminalHandler, {
 		request,
 		context,
 		params: rawParams,
 		pathname,
 		handlerType: "router"
-	}, request.signal);
-	if (isHeadFallback) {
-		if (!ctx.response) throwRouteHandlerError();
-		return waitForRequest(stripSsrResponseBody(await handleRedirectResponse(response, request, getRouter, request.signal), "HEAD body stripped"), request.signal);
-	}
-	return normalizeSsrResponse(response);
+	}, request.signal, terminalNext));
 }
-var server_exports = /* @__PURE__ */ __exportAll({ setCookie: () => setCookie$1 });
+var server_exports = /* @__PURE__ */ __exportAll$1({ setCookie: () => setCookie$1 });
 var fetch = createStartHandler(defaultStreamHandler);
 function createServerEntry(entry) {
 	return { async fetch(...args) {
@@ -2049,4 +2401,4 @@ function createServerEntry(entry) {
 }
 var server_default = createServerEntry({ fetch });
 //#endregion
-export { getServerFnById as a, ssr_exports as c, createServerEntry, server_default as default, TSS_SERVER_FUNCTION as i, createMiddleware as n, getRequest as o, createServerFn as r, __exportAll as s, server_exports as t };
+export { getServerFnById as a, createServerEntry, server_default as default, TSS_SERVER_FUNCTION as i, createMiddleware as n, getRequest as o, createServerFn as r, ssr_exports as s, server_exports as t };

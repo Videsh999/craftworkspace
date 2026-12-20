@@ -85,20 +85,20 @@ function lettersFor(input: {
   return [
     {
       kind: "welcome",
-      subject: `Welcome to TronX — ${who}`,
-      body: `Dear ${input.name},\n\nWelcome to TronX. ${who} is now on our client desk, and this note is issued the moment onboarding starts.\n\nWhat we are taking on:\n${req}\n\nYou will see progress, open requirements, and the next step in one place. Reply to this note with anything we should add before work moves.\n\n— TronX`,
+      subject: `Welcome to Craft — ${who}`,
+      body: `Dear ${input.name},\n\nWelcome to Craft. ${who} is now on our client desk, and this note is issued the moment onboarding starts.\n\nWhat we are taking on:\n${req}\n\nYou will see progress, open requirements, and the next step in one place. Reply to this note with anything we should add before work moves.\n\n— Craft`,
       amount: null,
     },
     {
       kind: "thanks",
       subject: `Thank you, ${input.name}`,
-      body: `Dear ${input.name},\n\nThank you for trusting TronX with ${who}.\n\nYour welcome note and first invoice are issued with this onboarding. We will follow the work as it is done — requirement by requirement — and keep you current without waiting for a monthly pack.\n\n— TronX`,
+      body: `Dear ${input.name},\n\nThank you for trusting Craft with ${who}.\n\nYour welcome note and first invoice are issued with this onboarding. We will follow the work as it is done — requirement by requirement — and keep you current without waiting for a monthly pack.\n\n— Craft`,
       amount: null,
     },
     {
       kind: "invoice",
       subject: `Invoice ${input.invoiceNo} — ${who}`,
-      body: `TronX\nInvoice ${input.invoiceNo}\nIssued immediately\n\nBill to: ${input.name}${input.company ? `, ${input.company}` : ""}\nFor: ${req}\nAmount: ${input.amount > 0 ? formatInr(input.amount) : "To be confirmed"}\nStatus: Issued\n\nThis invoice is part of the onboarding pack. Payment tracking lives in Finance.\n\n— TronX`,
+      body: `Craft\nInvoice ${input.invoiceNo}\nIssued immediately\n\nBill to: ${input.name}${input.company ? `, ${input.company}` : ""}\nFor: ${req}\nAmount: ${input.amount > 0 ? formatInr(input.amount) : "To be confirmed"}\nStatus: Issued\n\nThis invoice is part of the onboarding pack. Payment tracking lives in Finance.\n\n— Craft`,
       amount: input.amount > 0 ? input.amount : null,
     },
   ];
@@ -170,6 +170,23 @@ export async function onboardClientFromLead(
   }
   return { id, issued: true };
 }
+
+export const addSimpleClient = createServerFn({ method: "POST" })
+  .validator((data: { name: string }) => data)
+  .middleware([authMiddleware])
+  .handler(async ({ context, data }) => {
+    const { sql, me, org } = await ensureActor(context.userId);
+    requireLeadManage(me.role);
+    const name = data.name.trim();
+    if (!name) throw new Error("Type the client name.");
+    const id = nid("cl");
+    await sql`insert into clients (
+      id, org_id, name, company, status, requirements, owner_id, notes
+    ) values (
+      ${id}, ${org.id}, ${name}, ${name}, ${"active"}, ${""}, ${me.id}, ${""}
+    )`;
+    return { id };
+  });
 
 export const createClient = createServerFn({ method: "POST" })
   .validator(

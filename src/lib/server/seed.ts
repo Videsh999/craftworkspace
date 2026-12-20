@@ -98,7 +98,7 @@ export async function seedOrganization(
     title = ${"Founder & CEO"},
     username = ${"vides"},
     role = ${"ceo"},
-    bio = ${"Founder and CEO of TronX. Sets company direction and owns the operating cadence."},
+    bio = ${"Founder and CEO of Craft. Sets company direction and owns the operating cadence."},
     skills = ${"leadership,product,operations"},
     location = ${"Bengaluru"},
     employment_type = ${"full_time"}
@@ -386,7 +386,7 @@ export async function seedOrganization(
   }
 
   await sql`insert into audit_logs (id, org_id, actor_id, action, target_type, target_id, summary, created_at) values
-    (${nid("aud")}, ${orgId}, ${ceoId}, ${"org.created"}, ${"organization"}, ${orgId}, ${"Created TronX workspace"}, ${ago(40)}),
+    (${nid("aud")}, ${orgId}, ${ceoId}, ${"org.created"}, ${"organization"}, ${orgId}, ${"Created Craft workspace"}, ${ago(40)}),
     (${nid("aud")}, ${orgId}, ${ceoId}, ${"employee.enrolled"}, ${"profile"}, ${maya}, ${"Enrolled Maya Shah"}, ${ago(38)}),
     (${nid("aud")}, ${orgId}, ${ceoId}, ${"project.created"}, ${"project"}, ${hospital}, ${"Created Hospital Management Platform"}, ${ago(39)}),
     (${nid("aud")}, ${orgId}, ${maya}, ${"task.assigned"}, ${"task"}, ${"t_h_api"}, ${"Assigned Patient appointment API to Hemanth"}, ${ago(20)})`;
@@ -471,7 +471,7 @@ export async function ensureAgencyFounder(sql: Sql, orgId: string, ceoId: string
       ${id}, ${orgId}, ${FOUNDER.email}, ${FOUNDER.email}, ${FOUNDER.name}, ${FOUNDER.title},
       ${"founder"}, ${"ink"}, now(), ${FOUNDER.code}, ${FOUNDER.phone}, ${"full_time"},
       ${FOUNDER.location}, ${"strategy,partnerships,sales"},
-      ${"Founder seat for TronX. Pipeline, people and the company."},
+      ${"Founder seat for Craft. Pipeline, people and the company."},
       now()::date, ${"active"}, ${ceoId}, ${FOUNDER.username}
     )`;
   } catch {

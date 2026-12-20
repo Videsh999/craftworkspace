@@ -33,6 +33,7 @@ import {
   IdCard,
   NotebookPen,
   Workflow,
+  Network,
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -91,6 +92,19 @@ export function AppShell() {
     !exec && !manager
       ? [
           { label: "Today", items: [...today, { to: "/my-work", label: "My work", icon: Briefcase }] },
+          {
+            label: "Me",
+            items: [
+              { to: "/leave", label: "Time off", icon: CalendarDays },
+              { to: "/wfh", label: "Work away", icon: Timer },
+              { to: "/expenses", label: "Claims", icon: IndianRupee },
+              { to: "/payslips", label: "Payslips", icon: Wallet },
+              { to: "/holidays", label: "Holidays", icon: CalendarDays },
+              { to: "/wall", label: "Wall", icon: NotebookPen },
+              { to: "/crew", label: "Crew", icon: Users },
+              { to: "/org", label: "Organization", icon: Network },
+            ],
+          },
           ...(floor
             ? [{ label: "Sales", items: [{ to: "/floor", label: org.businessType === "salon" ? "Chair book" : "Floor book", icon: Store }] }]
             : []),
@@ -100,6 +114,16 @@ export function AppShell() {
       : manager
         ? [
             { label: "Today", items: today },
+            {
+              label: "Me",
+              items: [
+                { to: "/leave", label: "Time off", icon: CalendarDays },
+                { to: "/wfh", label: "Work away", icon: Timer },
+                { to: "/expenses", label: "Claims", icon: IndianRupee },
+                { to: "/holidays", label: "Holidays", icon: CalendarDays },
+                { to: "/wall", label: "Wall", icon: NotebookPen },
+              ],
+            },
             ...(floor
               ? [{ label: "Sales", items: [{ to: "/floor", label: org.businessType === "salon" ? "Chair book" : "Floor book", icon: Store }] }]
               : []),
@@ -107,6 +131,8 @@ export function AppShell() {
               label: "Team",
               items: [
                 { to: "/employees", label: "People", icon: Users },
+                { to: "/branches", label: "Branches", icon: Building2 },
+                { to: "/org", label: "Organization", icon: Network },
                 { to: "/teams", label: "Teams", icon: Building2 },
                 { to: "/tasks", label: "Tasks", icon: SquareCheckBig },
                 { to: "/meetings", label: "Meetings", icon: Video },
@@ -161,6 +187,8 @@ export function AppShell() {
               label: "People",
               items: [
                 { to: "/employees", label: "People", icon: Users },
+                { to: "/branches", label: "Branches", icon: Building2 },
+                { to: "/org", label: "Organization", icon: Network },
                 ...(canAutomate(me.role) ? [{ to: "/workflows", label: "Workflows", icon: Workflow }] : []),
                 { to: "/teams", label: "Teams", icon: Building2 },
                 ...(showOnboarding ? [{ to: "/onboarding", label: "Onboarding", icon: ClipboardCheck }] : []),
@@ -177,7 +205,7 @@ export function AppShell() {
                   ? [{ to: "/admin", label: "Admin", icon: Shield }]
                   : []),
                 { to: "/analytics", label: "Analytics", icon: ChartNoAxesCombined },
-                { to: "/ai", label: "TronX AI", icon: Bot },
+                { to: "/ai", label: "Ask Craft", icon: Bot },
               ],
             },
           ];
@@ -262,9 +290,9 @@ export function AppShell() {
         <div className="flex h-16 items-center gap-2 px-4">
           <LogoMark />
           <div className="min-w-0">
-            <p className="font-display text-sm font-semibold tracking-tight">TronX</p>
+            <p className="font-display text-sm font-semibold tracking-tight">Craft</p>
             <p className="truncate text-[11px] text-muted-foreground">
-              {org.name === "TronX" ? BUSINESS_TYPE_LABEL[org.businessType] : `${org.name} · ${BUSINESS_TYPE_LABEL[org.businessType]}`}
+              {org.name === "Craft" ? "The Craft Lance" : `${org.name} · ${BUSINESS_TYPE_LABEL[org.businessType]}`}
             </p>
           </div>
         </div>
@@ -369,34 +397,35 @@ export function AppShell() {
       ) : null}
 
       <nav className="mobile-tabs fixed inset-x-0 bottom-0 z-[60] grid grid-cols-5 border-t border-border bg-background pb-[env(safe-area-inset-bottom)] md:hidden">
-        <MobileTab to="/" icon={LayoutDashboard} label="Home" active={pathname === "/"} />
-        <MobileTab to="/time" icon={Clock} label="Clock" active={pathname.startsWith("/time")} />
-        <MobileTab to="/self" icon={IdCard} label="Desk" active={pathname.startsWith("/self")} />
-        <MobileTab to="/inbox" icon={Inbox} label="Inbox" active={pathname.startsWith("/inbox")} badge={unreadNotifications} />
-        <button
-          type="button"
-          onClick={() => {
-            setMobileNav(false);
-            setCmdOpen(true);
-          }}
-          className="mobile-tabs flex h-14 flex-col items-center justify-center gap-0.5 text-[11px] font-medium text-muted-foreground"
-        >
-          <Search className="size-5" />
-          Search
-        </button>
-        <button
-          type="button"
-          onClick={() => setMobileNav((open) => !open)}
-          aria-expanded={mobileNav}
-          aria-label="More"
-          className={cn(
-            "mobile-tabs flex h-14 flex-col items-center justify-center gap-0.5 text-[11px] font-medium",
-            mobileNav ? "text-foreground" : "text-muted-foreground",
-          )}
-        >
-          <Menu className="size-5" />
-          More
-        </button>
+        {!exec && !manager ? (
+          <>
+            <MobileTab to="/" icon={LayoutDashboard} label="Home" active={pathname === "/"} />
+            <MobileTab to="/inbox" icon={Inbox} label="Inbox" active={pathname.startsWith("/inbox")} badge={unreadNotifications} />
+            <MobileTab to="/wall" icon={NotebookPen} label="Wall" active={pathname.startsWith("/wall")} />
+            <MobileTab to="/self" icon={IdCard} label="Me" active={pathname.startsWith("/self") || pathname.startsWith("/leave") || pathname.startsWith("/payslips")} />
+            <MobileTab to="/crew" icon={Users} label="Crew" active={pathname.startsWith("/crew")} />
+          </>
+        ) : (
+          <>
+            <MobileTab to="/" icon={LayoutDashboard} label="Home" active={pathname === "/"} />
+            <MobileTab to="/time" icon={Clock} label="Clock" active={pathname.startsWith("/time")} />
+            <MobileTab to="/self" icon={IdCard} label="Me" active={pathname.startsWith("/self")} />
+            <MobileTab to="/inbox" icon={Inbox} label="Inbox" active={pathname.startsWith("/inbox")} badge={unreadNotifications} />
+            <button
+              type="button"
+              onClick={() => setMobileNav((open) => !open)}
+              aria-expanded={mobileNav}
+              aria-label="More"
+              className={cn(
+                "mobile-tabs flex h-14 flex-col items-center justify-center gap-0.5 text-[11px] font-medium",
+                mobileNav ? "text-foreground" : "text-muted-foreground",
+              )}
+            >
+              <Menu className="size-5" />
+              More
+            </button>
+          </>
+        )}
       </nav>
 
       <CommandPalette
@@ -530,10 +559,11 @@ function NotificationBell({ unread }: { unread: number }) {
 
 export function LogoMark() {
   return (
-    <span className="grid size-8 place-items-center rounded-lg bg-primary text-primary-foreground">
-      <svg viewBox="0 0 24 24" className="size-4" aria-hidden="true">
-        <path fill="currentColor" d="M3 4h18v4h-6v12h-6V8H3z" />
-      </svg>
+    <span
+      className="grid size-8 place-items-center rounded-lg bg-primary font-display text-[15px] font-semibold leading-none text-primary-foreground"
+      aria-hidden="true"
+    >
+      C
     </span>
   );
 }

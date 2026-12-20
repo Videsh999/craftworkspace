@@ -314,10 +314,31 @@ export function mapActivity(r: Record<string, unknown>): ActivityItem {
   };
 }
 
+export const TASK_JOINS = `
+  left join (
+    select task_id,
+      count(*)::int as checklist_total,
+      count(*) filter (where done)::int as checklist_done
+    from checklist_items
+    group by task_id
+  ) cl on cl.task_id = t.id
+  left join (
+    select task_id, count(*)::int as comment_count
+    from comments
+    group by task_id
+  ) cm on cm.task_id = t.id
+  left join (
+    select parent_id, count(*)::int as subtask_count
+    from tasks
+    where parent_id is not null
+    group by parent_id
+  ) sub on sub.parent_id = t.id
+`;
+
 export const TASK_SELECT = `
   t.*,
-  (select count(*)::int from checklist_items c where c.task_id = t.id) as checklist_total,
-  (select count(*)::int from checklist_items c where c.task_id = t.id and c.done) as checklist_done,
-  (select count(*)::int from comments c where c.task_id = t.id) as comment_count,
-  (select count(*)::int from tasks s where s.parent_id = t.id) as subtask_count
+  coalesce(cl.checklist_total, 0)::int as checklist_total,
+  coalesce(cl.checklist_done, 0)::int as checklist_done,
+  coalesce(cm.comment_count, 0)::int as comment_count,
+  coalesce(sub.subtask_count, 0)::int as subtask_count
 `;

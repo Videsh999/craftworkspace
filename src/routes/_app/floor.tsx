@@ -30,7 +30,7 @@ function FloorPage() {
     return (
       <EmptyState
         title="This business does not run a floor"
-        description={`${org.name} is a ${BUSINESS_TYPE_LABEL[org.businessType].toLowerCase()} portal. Work, clients and pay live in the rest of TronX. The floor book is for restaurants and salons.`}
+        description={`${org.name} is a ${BUSINESS_TYPE_LABEL[org.businessType].toLowerCase()} portal. Work, clients and pay live in the rest of Craft. The floor book is for restaurants and salons.`}
       />
     );
   }
@@ -42,7 +42,7 @@ function FloorPage() {
       <PageHeader
         eyebrow={org.businessType === "salon" ? "Chair" : "Floor"}
         title={org.businessType === "salon" ? "Chair book" : "Floor book"}
-        description="What each person logged today. This is the book inside TronX. A live cash-register feed is not connected."
+        description="What each person logged today. This is the book inside Craft. A live cash-register feed is not connected."
       />
       <Surface className="p-5">
         <p className="text-sm text-muted-foreground">Today</p>

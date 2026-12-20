@@ -4,20 +4,21 @@ import { toast } from "sonner";
 import { EmptyState, PageHeader, Surface } from "@/components/marks";
 import { Button } from "@/components/ui/button";
 import { Badge, Skeleton } from "@/components/ui/display";
-import { Input, Label, Select, Textarea } from "@/components/ui/forms";
+import { Input, Label } from "@/components/ui/forms";
 import { useWorkspace } from "@/components/workspace";
 import { ROLE_LABEL } from "@/lib/types";
 import { updateEmployee } from "@/lib/server/people";
-import { getSelfService, requestLeave, reviewLeave } from "@/lib/server/self";
+import { getSelfService, reviewLeave } from "@/lib/server/self";
+import { withCache } from "@/lib/offline";
 
 export const Route = createFileRoute("/_app/self")({ component: SelfPage });
 
 function SelfPage() {
   const { me } = useWorkspace();
   const qc = useQueryClient();
-  const self = useQuery({ queryKey: ["self"], queryFn: () => getSelfService() });
+  const self = useQuery(withCache(["self"], getSelfService));
   const save = useMutation({
-    mutationFn: (data: { phone: string; location: string; emergencyContact: string }) =>
+    mutationFn: (data: { phone: string; location: string; emergencyContact: string; dob: string }) =>
       updateEmployee({
         data: {
           id: me.id,
@@ -26,20 +27,13 @@ function SelfPage() {
           phone: data.phone,
           location: data.location,
           emergencyContact: data.emergencyContact,
+          dob: data.dob,
         },
       }),
     onSuccess: async () => {
       toast.success("Your record was saved");
       await qc.invalidateQueries({ queryKey: ["self"] });
       await qc.invalidateQueries({ queryKey: ["workspace"] });
-    },
-    onError: (err) => toast.error(err.message),
-  });
-  const ask = useMutation({
-    mutationFn: (data: { kind: string; startsOn: string; endsOn: string; reason: string }) => requestLeave({ data }),
-    onSuccess: async () => {
-      toast.success("Leave requested");
-      await qc.invalidateQueries({ queryKey: ["self"] });
     },
     onError: (err) => toast.error(err.message),
   });
@@ -59,18 +53,24 @@ function SelfPage() {
         title="My desk"
         description="Your record, your leave, and the doors to your time and pay. You do not need the company screens for these."
         actions={
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <Button size="sm" variant="secondary" asChild>
-              <Link to="/time">Time</Link>
+              <Link to="/leave">Time off</Link>
             </Button>
             <Button size="sm" variant="secondary" asChild>
-              <Link to="/pay">Pay</Link>
+              <Link to="/wfh">Work away</Link>
+            </Button>
+            <Button size="sm" variant="secondary" asChild>
+              <Link to="/expenses">Claims</Link>
+            </Button>
+            <Button size="sm" variant="secondary" asChild>
+              <Link to="/payslips">Payslips</Link>
             </Button>
           </div>
         }
       />
-      {self.isPending ? <Skeleton className="h-40" /> : null}
-      {self.isError ? <EmptyState title="Could not open your desk" description={self.error.message} /> : null}
+      {self.isPending && !self.data ? <Skeleton className="h-40" /> : null}
+      {self.isError && !self.data ? <EmptyState title="Could not open your desk" description={self.error.message} /> : null}
       {self.data ? (
         <>
           <div className="grid gap-3 sm:grid-cols-3">
@@ -107,6 +107,7 @@ function SelfPage() {
                   phone: String(fd.get("phone") ?? ""),
                   location: String(fd.get("location") ?? ""),
                   emergencyContact: String(fd.get("emergency") ?? ""),
+                  dob: String(fd.get("dob") ?? ""),
                 });
               }}
             >
@@ -117,6 +118,10 @@ function SelfPage() {
               <div className="space-y-1.5">
                 <Label htmlFor="self-location">Location</Label>
                 <Input id="self-location" name="location" defaultValue={self.data.person.location ?? ""} />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="self-dob">Birthday</Label>
+                <Input id="self-dob" name="dob" type="date" defaultValue={self.data.person.dob?.slice(0, 10) ?? ""} />
               </div>
               <div className="space-y-1.5 sm:col-span-2">
                 <Label htmlFor="self-emergency">Emergency contact</Label>
@@ -129,47 +134,12 @@ function SelfPage() {
           </Surface>
 
           <Surface className="p-5">
-            <h2 className="font-display text-base font-semibold">Request leave</h2>
-            <form
-              className="mt-4 grid gap-3 sm:grid-cols-2"
-              onSubmit={(event) => {
-                event.preventDefault();
-                const fd = new FormData(event.currentTarget);
-                ask.mutate({
-                  kind: String(fd.get("kind") ?? "casual"),
-                  startsOn: String(fd.get("starts") ?? ""),
-                  endsOn: String(fd.get("ends") ?? ""),
-                  reason: String(fd.get("reason") ?? ""),
-                });
-                event.currentTarget.reset();
-              }}
-            >
-              <div className="space-y-1.5">
-                <Label htmlFor="leave-kind">Kind</Label>
-                <Select id="leave-kind" name="kind" defaultValue="casual">
-                  <option value="casual">Casual</option>
-                  <option value="sick">Sick</option>
-                  <option value="unpaid">Unpaid</option>
-                </Select>
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div className="space-y-1.5">
-                  <Label htmlFor="leave-start">From</Label>
-                  <Input id="leave-start" name="starts" type="date" required />
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="leave-end">To</Label>
-                  <Input id="leave-end" name="ends" type="date" required />
-                </div>
-              </div>
-              <div className="space-y-1.5 sm:col-span-2">
-                <Label htmlFor="leave-reason">Reason</Label>
-                <Textarea id="leave-reason" name="reason" placeholder="What the team should know" />
-              </div>
-              <Button type="submit" disabled={ask.isPending} className="sm:w-fit">
-                Send request
+            <div className="flex items-center justify-between gap-3">
+              <h2 className="font-display text-base font-semibold">Time off</h2>
+              <Button size="sm" asChild>
+                <Link to="/leave">Ask</Link>
               </Button>
-            </form>
+            </div>
             {self.data.requests.length === 0 ? (
               <p className="mt-4 text-sm text-muted-foreground">No leave requests yet.</p>
             ) : (
@@ -213,6 +183,14 @@ function SelfPage() {
               </ul>
             </Surface>
           ) : null}
+          <div className="flex flex-wrap gap-x-4 gap-y-2 text-sm">
+            <Link to="/time" className="text-brand">Clock</Link>
+            <Link to="/my-work" className="text-brand">My work</Link>
+            <Link to="/meetings" className="text-brand">Meetings</Link>
+            <Link to="/chat" className="text-brand">Chat</Link>
+            <Link to="/holidays" className="text-brand">Holidays</Link>
+            <Link to="/settings" className="text-brand">Settings</Link>
+          </div>
         </>
       ) : null}
     </div>

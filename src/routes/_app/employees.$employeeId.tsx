@@ -13,12 +13,13 @@ import { AssignWorkDialog } from "@/components/assign-work";
 import { EnrollEmployeeDialog } from "@/components/enroll-employee";
 import { MeetButton } from "@/components/meet-dialog";
 import { canEnroll, canModifyPerson, canStartMeeting, hasPerm, isExecOffice } from "@/lib/permissions";
+import { getPersonRecord } from "@/lib/server/branches";
 import { useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/_app/employees/$employeeId")({ component: EmployeeProfilePage });
 
-const TABS = ["Overview", "Work", "Projects", "Tasks", "Files", "Messages", "Meetings", "Onboarding", "Activity"] as const;
+const TABS = ["Overview", "Attendance", "Leave", "Pay", "Work", "Projects", "Tasks", "Files", "Messages", "Meetings", "Onboarding", "Activity"] as const;
 
 function EmployeeProfilePage() {
   const { employeeId } = Route.useParams();
@@ -31,6 +32,10 @@ function EmployeeProfilePage() {
   const onboard = useQuery({
     queryKey: ["profile-onboarding", employeeId],
     queryFn: () => getProfileOnboarding({ data: employeeId }),
+  });
+  const record = useQuery({
+    queryKey: ["person-record", employeeId],
+    queryFn: () => getPersonRecord({ data: employeeId }),
   });
   const clientWork = useQuery({
     queryKey: ["client-work", employeeId],
@@ -119,6 +124,7 @@ function EmployeeProfilePage() {
             <Row label="Joined" value={formatShortDate(profile.joiningDate)} />
             <Row label="Type" value={EMPLOYMENT_LABEL[profile.employmentType]} />
             <Row label="Location" value={profile.location ?? "—"} />
+            <Row label="Branch" value={record.data?.branch ? `${record.data.branch.name} (${record.data.branch.code})` : "—"} />
             <Row label="Phone" value={profile.phone ?? "—"} />
           </dl>
         </Surface>
@@ -136,6 +142,75 @@ function EmployeeProfilePage() {
               </button>
             ))}
           </div>
+
+          {tab === "Attendance" ? (
+            <Surface className="p-5">
+              {record.isPending && !record.data ? <Skeleton className="h-24" /> : null}
+              {record.data ? (
+                <>
+                  <p className="text-sm text-muted-foreground">
+                    This month · {Math.floor(record.data.summary.minutes / 60)}h {record.data.summary.minutes % 60}m
+                    · overtime {Math.floor(record.data.summary.overtime / 60)}h {record.data.summary.overtime % 60}m
+                  </p>
+                  <ul className="mt-3 space-y-2 text-sm">
+                    {record.data.attendance.length === 0 ? <li className="text-muted-foreground">No punches this month.</li> : null}
+                    {record.data.attendance.map((row) => (
+                      <li key={row.inAt}>
+                        {new Date(row.inAt).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}
+                        {" – "}
+                        {row.outAt ? new Date(row.outAt).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" }) : "still in"}
+                        <span className="ml-2 text-muted-foreground">{Math.floor(row.minutes / 60)}h {row.minutes % 60}m{row.overtime ? ` · ${row.overtime}m overtime` : ""}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              ) : null}
+            </Surface>
+          ) : null}
+
+          {tab === "Leave" ? (
+            <Surface className="p-5">
+              {record.data ? (
+                <>
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    {record.data.leave.balances.filter((item) => item.kind !== "unpaid").map((item) => (
+                      <p key={item.kind} className="text-sm">
+                        <span className="capitalize">{item.kind}</span>
+                        <span className="ml-2 text-muted-foreground">{item.left} left · {item.used} used of {item.total}</span>
+                      </p>
+                    ))}
+                  </div>
+                  <ul className="mt-4 space-y-2 text-sm">
+                    {record.data.leave.requests.length === 0 ? <li className="text-muted-foreground">No requests yet.</li> : null}
+                    {record.data.leave.requests.map((row) => (
+                      <li key={`${row.kind}-${row.startsOn}`}>
+                        {row.kind} · {row.startsOn} to {row.endsOn} · {row.status}
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              ) : null}
+            </Surface>
+          ) : null}
+
+          {tab === "Pay" ? (
+            <Surface className="p-5">
+              {record.data && !record.data.pay ? (
+                <p className="text-sm text-muted-foreground">Salary stays with the person and with leadership. It is not shown on this profile.</p>
+              ) : null}
+              {record.data?.pay ? (
+                <>
+                  <p className="text-sm">Monthly {record.data.pay.monthly.toLocaleString("en-IN")} · overtime this month {record.data.pay.overtimePay.toLocaleString("en-IN")}</p>
+                  <ul className="mt-3 space-y-2 text-sm">
+                    {record.data.pay.entries.length === 0 ? <li className="text-muted-foreground">No payments recorded.</li> : null}
+                    {record.data.pay.entries.map((row) => (
+                      <li key={`${row.paidOn}-${row.amount}`}>{row.paidOn} · {row.amount.toLocaleString("en-IN")} {row.note}</li>
+                    ))}
+                  </ul>
+                </>
+              ) : null}
+            </Surface>
+          ) : null}
 
           {tab === "Overview" ? (
             <div className="space-y-4">

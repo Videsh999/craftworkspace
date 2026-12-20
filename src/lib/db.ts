@@ -1,4 +1,5 @@
 import { pendingMigrations } from "../../scripts/migration-plan.mjs";
+import { currentTenant } from "@/lib/tenant";
 
 /** Which database backend is active. */
 export type DbSource = "neon" | "pglite";
@@ -69,6 +70,18 @@ const identity = (v: string) => v;
 
 type Run = <T>(text: string, params: unknown[]) => Promise<T[]>;
 
+type ScopedQuery = (text: string, params?: unknown[]) => Promise<{ rows: unknown[] }>;
+
+/** One transaction, one business. SET LOCAL keeps the setting off the pooled connection. */
+async function runInTenant<T>(query: ScopedQuery, text: string, params: unknown[]): Promise<T[]> {
+  const scope = currentTenant();
+  await query("select set_config('app.org_id', $1, true)", [scope.orgId]);
+  await query("select set_config('app.bypass', $1, true)", [scope.bypass ? "on" : "off"]);
+  await query("select set_config('role', 'tronx_app', true)");
+  const result = await query(text, params);
+  return result.rows as T[];
+}
+
 /** Wrap a query runner in the tagged-template + `.query()` `Sql` surface. */
 function toSql(run: Run): Sql {
   const sql = (async <T = Record<string, unknown>>(
@@ -95,8 +108,26 @@ function createNeonSql(): Promise<Sql> {
     types.setTypeParser(OID_INTERVAL, identity);
     const pool = new Pool({ connectionString: databaseUrl });
     return toSql(async <T>(text: string, params: unknown[]) => {
-      const res = await pool.query(text, params);
-      return res.rows as T[];
+      const client = await pool.connect();
+      try {
+        await client.query("begin");
+        const rows = await runInTenant<T>(
+          (sqlText, sqlParams) => client.query(sqlText, sqlParams),
+          text,
+          params,
+        );
+        await client.query("commit");
+        return rows;
+      } catch (err) {
+        try {
+          await client.query("rollback");
+        } catch {
+          /* connection already failed */
+        }
+        throw err;
+      } finally {
+        client.release();
+      }
     });
   })().catch((err) => {
     globalRef.__pgSqlPromise__ = undefined;
@@ -164,8 +195,9 @@ async function createPgliteSql(): Promise<Sql> {
   await pass;
 
   return toSql(async <T>(text: string, params: unknown[]) => {
-    const result = await pg.query<T>(text, params);
-    return result.rows;
+    return pg.transaction(async (tx) => {
+      return runInTenant<T>((sqlText, sqlParams) => tx.query(sqlText, sqlParams), text, params);
+    });
   });
 }
 

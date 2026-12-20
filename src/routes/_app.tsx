@@ -23,7 +23,7 @@ function AuthenticatedLayout() {
           </div>
         </div>
         <div className="flex-1 p-6">
-          <p className="text-sm text-muted-foreground">Loading TronX</p>
+          <p className="text-sm text-muted-foreground">Loading Craft</p>
           <Skeleton className="mt-6 h-8 w-56" />
         </div>
       </div>

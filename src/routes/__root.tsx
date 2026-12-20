@@ -6,6 +6,7 @@ import {
   Scripts,
 } from "@tanstack/react-router";
 import { useState } from "react";
+import { OfflineSync } from "@/components/offline-sync";
 import { PreviewHostBridge } from "@/components/preview-host-bridge";
 import { ThemeProvider, THEME_BOOT_SCRIPT, ThemedToaster } from "@/components/theme";
 import { TooltipProvider } from "@/components/ui/display";
@@ -14,7 +15,7 @@ import { CHUNK_BOOT_SCRIPT } from "@/lib/error-component";
 import { createServerFn } from "@tanstack/react-start";
 import appCss from "../styles.css?url";
 
-const APP_NAME = "TronX Workspace";
+const APP_NAME = "Craft";
 
 const fetchSessionUser = createServerFn({ method: "GET" }).handler(async () => {
   const { getSessionUser } = await import("@/lib/auth/verify.server");
@@ -32,7 +33,7 @@ export const Route = createRootRoute({
       { name: "theme-color", content: "#12110f" },
       {
         name: "description",
-        content: "TronX Workspace — the internal operating system for people, clients, projects and work.",
+        content: "The Craft Lance — one operating system for people, work, clients, and pay.",
       },
     ],
     links: [
@@ -74,6 +75,7 @@ function RootDocument() {
             <QueryClientProvider client={queryClient}>
               <TooltipProvider>
                 <Outlet />
+                <OfflineSync />
                 <ThemedToaster />
               </TooltipProvider>
             </QueryClientProvider>

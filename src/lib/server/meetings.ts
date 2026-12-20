@@ -120,7 +120,7 @@ export const createMeeting = createServerFn({ method: "POST" })
     const knownRows = await sql<{ id: string }>`select id from profiles where org_id = ${org.id}`;
     const known = new Set(knownRows.map((row) => String(row.id)));
     const participants = wanted.filter((id) => known.has(id));
-    if (!known.has(me.id)) throw new Error("Your profile is missing. Refresh TronX and try again.");
+    if (!known.has(me.id)) throw new Error("Your profile is missing. Refresh Craft and try again.");
     await sql`insert into meetings (
       id, org_id, title, description, organizer_id, scope, department_id, team_id, project_id, task_id,
       starts_at, ends_at, meet_url, meet_provider, status

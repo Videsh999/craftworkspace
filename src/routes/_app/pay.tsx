@@ -58,10 +58,18 @@ function PayPage() {
       <PageHeader
         eyebrow="Payroll"
         title="Pay"
-        description="Monthly pay, what has been given this month, and what is still to give. The score is finished work against work assigned this month. Hours come from the clock."
+        description="Monthly pay, overtime past 8 hours in a day, what has been given, and what is still to give. Overtime is paid at twice the hourly rate. The hourly rate is the monthly salary divided by 26 days and 8 hours."
       />
       {pay.isPending ? <Skeleton className="h-48" /> : null}
       {pay.isError ? <EmptyState title="Could not load pay" description={pay.error.message} /> : null}
+      {pay.data && pay.data.people.length > 1 ? (
+        <Surface className="flex flex-wrap items-baseline justify-between gap-2 p-5">
+          <h2 className="font-display text-base font-semibold">Everyone in view</h2>
+          <p className="text-sm text-muted-foreground">
+            {pay.data.people.length} people · {hours(pay.data.people.reduce((sum, person) => sum + person.overtimeMinutes, 0))} overtime · {formatInr(pay.data.people.reduce((sum, person) => sum + person.overtimePay, 0))}
+          </p>
+        </Surface>
+      ) : null}
       {pay.data?.people.length === 0 ? <EmptyState title="No people in view" description="Enroll someone, or clock your own time." /> : null}
       <div className="grid gap-4 lg:grid-cols-2">
         {pay.data?.people.map((person) => (
@@ -88,7 +96,10 @@ function PayPage() {
               </div>
             </div>
             <p className="text-xs text-muted-foreground">
-              {hours(person.monthMinutes)} this month · {person.completed} of {person.assigned} pieces finished
+              {hours(person.regularMinutes)} within 8 hours · {hours(person.overtimeMinutes)} overtime
+              {person.overtimePay > 0 ? ` · ${formatInr(person.overtimePay)}` : ""}
+              {" · "}
+              {person.completed} of {person.assigned} pieces finished
             </p>
             <Bars week={person.week} />
             {pay.data?.canManage ? (

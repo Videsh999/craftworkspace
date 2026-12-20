@@ -63,7 +63,7 @@ function AiPage() {
       const a = res.ok
         ? res.text
         : res.error.includes("not available")
-          ? "TronX AI isn’t configured. Connect the AI service to ask about this workspace. Nothing here is invented."
+          ? "Craft isn’t configured. Connect the AI service to ask about this workspace. Nothing here is invented."
           : res.error;
       setHistory((h) => [...h, { q, a }]);
       setPrompt("");
@@ -75,7 +75,7 @@ function AiPage() {
     <div className="space-y-6">
       <PageHeader
         eyebrow="Assistant"
-        title="TronX AI"
+        title="Craft"
         description="Ask about projects, load, blockers and deadlines. Answers stay inside this workspace."
       />
       <div className="flex flex-wrap gap-2">
@@ -119,7 +119,7 @@ function AiPage() {
           <Textarea
             value={prompt}
             onChange={(e) => setPrompt(e.target.value)}
-            placeholder="Ask TronX AI…"
+            placeholder="Ask Craft…"
             className={cn("min-h-24")}
           />
           <div className="flex justify-end">
